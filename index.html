@@ -1,634 +1,175 @@
-Skinnasi Card Deduction
-
-:root {
---bg-dark: #0d0f12;
---felt-green: #14241e;
---accent-red: #dc2626;
---accent-gold: #eab308;
---text-main: #f8fafc;
---text-muted: #94a3b8;
-}
-• {
-box-sizing: border-box;
-margin: 0;
-padding: 0;
--webkit-user-select: none;
-user-select: none;
--webkit-tap-highlight-color: transparent;
-}
-html, body {
-background: radial-gradient(circle at center, var(--felt-green) 0%, var(--bg-dark) 100%);
-color: var(--text-main);
-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-min-height: 100dvh;
-display: flex;
-flex-direction: column;
-overflow-x: hidden;
-padding-bottom: env(safe-area-inset-bottom);
-}
-header {
-display: flex;
-justify-content: space-between;
-align-items: center;
-padding: 12px 16px;
-padding-top: max(12px, env(safe-area-inset-top));
-background: rgba(0, 0, 0, 0.55);
-border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-.title { font-size: 1.05rem; font-weight: 800; color: var(--accent-gold); }
-.deck-stats { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; color: var(--text-muted); }
-.deck-stats span strong { color: var(--text-main); font-size: 1.05rem; }
-.btn {
-padding: 9px 14px;
-border: none;
-border-radius: 8px;
-font-weight: 700;
-cursor: pointer;
-transition: transform 0.15s, background 0.2s;
-font-size: 0.88rem;
-touch-action: manipulation;
-}
-.btn:active:not(:disabled) { transform: scale(0.96); }
-.btn:disabled { opacity: 0.35; cursor: not-allowed; }
-.btn-gold { background: var(--accent-gold); color: #000; }
-.btn-red { background: var(--accent-red); color: #fff; box-shadow: 0 4px 15px rgba(220, 38, 38, 0.4); }
-.btn-outline { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.25); color: var(--text-main); }
-main {
-flex: 1;
-display: flex;
-flex-direction: column;
-max-width: 1000px;
-width: 100%;
-margin: 0 auto;
-padding: 12px;
-gap: 12px;
-}
-.players-grid {
-display: grid;
-grid-template-columns: repeat(4, 1fr);
-gap: 10px;
-}
-@media (max-width: 768px) {
-.players-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-}
-.player-card {
-background: rgba(15, 23, 42, 0.88);
-border: 2px solid rgba(255, 255, 255, 0.12);
-border-radius: 12px;
-padding: 10px 12px;
-transition: all 0.2s ease;
-display: flex;
-flex-direction: column;
-justify-content: space-between;
-min-height: 118px;
-}
-.player-card.active-turn {
-border-color: var(--accent-gold);
-box-shadow: 0 0 16px rgba(234, 179, 8, 0.28);
-}
-.player-card.targeted {
-border-color: var(--accent-red);
-background: rgba(69, 10, 10, 0.65);
-box-shadow: 0 0 20px rgba(220, 38, 38, 0.55);
-}
-.player-card.dead {
-opacity: 0.35;
-filter: grayscale(1);
-border-color: #334155;
-}
-.player-card.selectable { cursor: pointer; }
-.p-header { display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
-.p-name { font-weight: 700; font-size: 0.96rem; }
-.badge {
-font-size: 0.68rem;
-padding: 2px 6px;
-border-radius: 4px;
-font-weight: 800;
-text-transform: uppercase;
-}
-.badge-turn { background: var(--accent-gold); color: #000; }
-.badge-lock { background: #475569; color: #fff; }
-.badge-shots { background: var(--accent-red); color: #fff; animation: pulse 1.2s infinite; }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-.hp-bar { font-size: 1.05rem; letter-spacing: 1px; margin: 6px 0; min-height: 24px; word-break: break-all; }
-.init-card-slot {
-padding: 4px 6px;
-background: rgba(0,0,0,0.45);
-border-radius: 6px;
-text-align: center;
-font-size: 0.76rem;
-color: var(--text-muted);
-border: 1px dashed rgba(255,255,255,0.18);
-}
-.center-stage {
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-background: rgba(0, 0, 0, 0.4);
-border-radius: 14px;
-border: 1px solid rgba(255, 255, 255, 0.1);
-padding: 14px;
-gap: 12px;
-}
-.stage-banner {
-font-size: 0.98rem;
-font-weight: 700;
-text-align: center;
-color: var(--accent-gold);
-line-height: 1.4;
-}
-.card-box {
-width: 104px;
-height: 146px;
--webkit-perspective: 1000px;
-perspective: 1000px;
-}
-.playing-card {
-width: 100%;
-height: 100%;
-position: relative;
--webkit-transform-style: preserve-3d;
-transform-style: preserve-3d;
-transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
-border-radius: 10px;
-box-shadow: 0 8px 20px rgba(0,0,0,0.6);
-}
-.playing-card.flipped {
--webkit-transform: rotateY(180deg);
-transform: rotateY(180deg);
-}
-.card-face {
-position: absolute;
-inset: 0;
--webkit-backface-visibility: hidden;
-backface-visibility: hidden;
-border-radius: 10px;
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-border: 2px solid rgba(255,255,255,0.22);
-}
-.card-back {
-background: repeating-linear-gradient(45deg, #1e293b, #1e293b 8px, #0f172a 8px, #0f172a 16px);
-color: var(--accent-gold);
-font-size: 1.8rem;
-}
-.card-front {
-background: #f8fafc;
-color: #0f172a;
--webkit-transform: rotateY(180deg);
-transform: rotateY(180deg);
-padding: 8px;
-text-align: center;
-}
-.card-front.is-red { color: #dc2626; }
-.card-front.is-special {
-background: linear-gradient(135deg, #fef08a 0%, #fde047 100%);
-color: #854d0e;
-border-color: #eab308;
-}
-.card-val { font-size: 1.85rem; font-weight: 900; line-height: 1.1; }
-.card-tag {
-font-size: 0.78rem;
-font-weight: 800;
-margin-top: 6px;
-padding: 2px 8px;
-border-radius: 4px;
-background: rgba(0,0,0,0.08);
-}
-.action-controls {
-display: flex;
-gap: 8px;
-flex-wrap: wrap;
-justify-content: center;
-width: 100%;
-}
-.log-panel {
-flex: 1;
-min-height: 115px;
-max-height: 180px;
-background: rgba(0, 0, 0, 0.65);
-border-radius: 10px;
-padding: 10px 12px;
-overflow-y: auto;
--webkit-overflow-scrolling: touch;
-font-size: 0.83rem;
-border: 1px solid rgba(255, 255, 255, 0.08);
-display: flex;
-flex-direction: column;
-gap: 5px;
-}
-.log-item { line-height: 1.4; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 3px; }
-.log-red { color: #f87171; font-weight: 600; }
-.log-gold { color: #facc15; font-weight: 600; }
-.log-green { color: #4ade80; font-weight: 600; }
-.log-muted { color: #94a3b8; }
-.modal-overlay {
-position: fixed;
-inset: 0;
-background: rgba(0,0,0,0.88);
-display: flex;
-align-items: center;
-justify-content: center;
-z-index: 100;
-padding: 16px;
-}
-.modal-box {
-background: #1e293b;
-border: 1px solid rgba(255,255,255,0.18);
-border-radius: 14px;
-padding: 20px;
-max-width: 420px;
-width: 100%;
-}
-.modal-box h2 { color: var(--accent-gold); margin-bottom: 14px; font-size: 1.15rem; }
-.input-group { margin-bottom: 10px; }
-.input-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 3px; }
-.input-group input {
-width: 100%;
-padding: 9px 12px;
-border-radius: 8px;
-border: 1px solid #475569;
-background: #0f172a;
-color: #fff;
-font-size: 16px;
-}
-
-
-🃏 Skinnasi Deduction
-
-Deck: 55
-Restart
-
-Welcome to the Skinnasi Table
-⚡
-
-♠A
-Blank
-
-
-🎲 Skinnasi Table · Player Setup
-Player 1
-Player 2
-Player 3
-Player 4
-55-Card Deck: 20 Black (Blank), 20 Red (Live -1 HP), 15 JQK/Jokers (+1 HP). Pass-and-play supported for iOS & Desktop.
-Shuffle & Deal
-
-const AudioFX = {
-ctx: null,
-unlock() {
-if (!this.ctx) {
-const AudioCtx = window.AudioContext || window.webkitAudioContext;
-if (AudioCtx) this.ctx = new AudioCtx();
-}
-if (this.ctx && this.ctx.state === 'suspended') {
-this.ctx.resume();
-}
-},
-playClick() {
-this.unlock();
-if (!this.ctx) return;
-const now = this.ctx.currentTime;
-const osc = this.ctx.createOscillator();
-const gain = this.ctx.createGain();
-osc.type = 'triangle';
-osc.frequency.setValueAtTime(600, now);
-osc.frequency.exponentialRampToValueAtTime(120, now + 0.06);
-gain.gain.setValueAtTime(0.4, now);
-gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
-osc.connect(gain); gain.connect(this.ctx.destination);
-osc.start(now); osc.stop(now + 0.07);
-},
-playBang() {
-this.unlock();
-if (!this.ctx) return;
-const now = this.ctx.currentTime;
-const bufferSize = Math.floor(this.ctx.sampleRate * 0.35);
-const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-const data = buffer.getChannelData(0);
-for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-const noise = this.ctx.createBufferSource();
-noise.buffer = buffer;
-const filter = this.ctx.createBiquadFilter();
-filter.type = 'lowpass';
-filter.frequency.setValueAtTime(900, now);
-filter.frequency.exponentialRampToValueAtTime(80, now + 0.35);
-const gain = this.ctx.createGain();
-gain.gain.setValueAtTime(0.8, now);
-gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
-noise.start(now);
-},
-playHeal() {
-this.unlock();
-if (!this.ctx) return;
-const now = this.ctx.currentTime;
-const osc = this.ctx.createOscillator();
-const gain = this.ctx.createGain();
-osc.type = 'sine';
-osc.frequency.setValueAtTime(440, now);
-osc.frequency.exponentialRampToValueAtTime(880, now + 0.25);
-gain.gain.setValueAtTime(0.3, now);
-gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-osc.connect(gain); gain.connect(this.ctx.destination);
-osc.start(now); osc.stop(now + 0.26);
-}
-};
-let state = {
-players: [],
-deck: [],
-phase: 'SETUP',
-turnIdx: 0,
-swapTurnIdx: 0,
-targetIdx: null
-};
-function openSetupModal() {
-document.getElementById('setup-modal').style.display = 'flex';
-}
-function buildDeck() {
-const suits = [
-{ sym: '♠', color: 'black' },
-{ sym: '♣', color: 'black' },
-{ sym: '♥', color: 'red' },
-{ sym: '♦', color: 'red' }
-];
-const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-let deck = [];
-for (let s of suits) {
-for (let r of ranks) {
-let type = 'BLACK';
-let label = 'Blank';
-if (['J', 'Q', 'K'].includes(r)) {
-type = 'SPECIAL';
-label = 'Heal +1';
-} else if (s.color === 'red') {
-type = 'RED';
-label = 'Live -1';
-}
-deck.push({ display: ${s.sym}${r}, type, label, isRedSuit: s.color === 'red' });
-}
-}
-deck.push({ display: '🃏Red Joker', type: 'SPECIAL', label: 'Joker +1', isRedSuit: true });
-deck.push({ display: '🃏Blk Joker', type: 'SPECIAL', label: 'Joker +1', isRedSuit: false });
-deck.push({ display: '🃏Wild Joker', type: 'SPECIAL', label: 'Joker +1', isRedSuit: true });
-return shuffle(deck);
-}
-function shuffle(arr) {
-for (let i = arr.length - 1; i > 0; i--) {
-const j = Math.floor(Math.random() * (i + 1));
-[arr[i], arr[j]] = [arr[j], arr[i]];
-}
-return arr;
-}
-function addLog(msg, cls = '') {
-const panel = document.getElementById('log-panel');
-const div = document.createElement('div');
-div.className = log-item ${cls};
-div.innerHTML = msg;
-panel.prepend(div);
-}
-function startGame() {
-AudioFX.unlock();
-document.getElementById('setup-modal').style.display = 'none';
-document.getElementById('log-panel').innerHTML = '';
-const names = [0, 1, 2, 3].map(i => document.getElementById(p${i}-name).value.trim() || Player ${i+1});
-const initCards = shuffle([
-{ label: '♠ Spade (First Turn)', isSpade: true },
-{ label: '♥ Heart', isSpade: false },
-{ label: '♣ Club', isSpade: false },
-{ label: '♦ Diamond', isSpade: false }
-]);
-state.players = names.map((name, idx) => ({
-id: idx,
-name,
-hp: 3,
-shots: 0,
-alive: true,
-initCard: initCards[idx],
-locked: false
-}));
-state.deck = buildDeck();
-state.phase = 'SWAP';
-state.swapTurnIdx = 0;
-state.targetIdx = null;
-resetCardVisual();
-addLog('🎲 Match Started! 55 cards shuffled. Each player dealt 1 hidden draw card.', 'log-gold');
-render();
-}
-function handleSwapWith(targetId) {
-AudioFX.unlock();
-const actor = state.players[state.swapTurnIdx];
-const target = state.players[targetId];
-if (target.locked) return;
-const temp = actor.initCard;
-actor.initCard = target.initCard;
-target.initCard = temp;
-addLog(🔄 <strong>${actor.name}</strong> forced a blind card swap with <strong>${target.name}</strong>!, 'log-gold');
-advanceSwapTurn();
-}
-function handleLockCard() {
-AudioFX.unlock();
-const actor = state.players[state.swapTurnIdx];
-actor.locked = true;
-addLog(🗿 <strong>${actor.name}</strong> declared [STAND PAT], refusing all swaps!, 'log-muted');
-advanceSwapTurn();
-}
-function advanceSwapTurn() {
-state.swapTurnIdx++;
-if (state.swapTurnIdx >= 4) {
-let starterIdx = state.players.findIndex(p => p.initCard.isSpade);
-state.players.forEach(p => {
-addLog(🃏 ${p.name} revealed: ${p.initCard.label}, p.initCard.isSpade ? 'log-gold' : 'log-muted');
-});
-state.turnIdx = starterIdx;
-state.players[starterIdx].shots = 1;
-state.phase = 'AIM';
-addLog(🔥 <strong>${state.players[starterIdx].name}</strong> drew the Spade and takes the first turn!, 'log-red');
-}
-render();
-}
-function selectTarget(id) {
-if (state.phase !== 'AIM') return;
-if (!state.players[id].alive) return;
-AudioFX.unlock();
-state.targetIdx = id;
-render();
-}
-function pullTrigger() {
-if (state.phase !== 'AIM' || state.targetIdx === null) return;
-AudioFX.unlock();
-if (state.deck.length === 0) {
-state.deck = buildDeck();
-addLog('♻️ Deck depleted! A fresh 55-card deck has been shuffled in.', 'log-gold');
-}
-state.phase = 'RESOLVING';
-const shooter = state.players[state.turnIdx];
-const target = state.players[state.targetIdx];
-const isSelf = (shooter.id === target.id);
-const card = state.deck.pop();
-const cardEl = document.getElementById('active-card');
-const frontEl = document.getElementById('card-front');
-document.getElementById('card-val').textContent = card.display;
-document.getElementById('card-tag').textContent = card.label;
-frontEl.className = 'card-face card-front';
-if (card.type === 'SPECIAL') frontEl.classList.add('is-special');
-else if (card.isRedSuit) frontEl.classList.add('is-red');
-cardEl.classList.add('flipped');
-shooter.shots -= 1;
-setTimeout(() => {
-const targetDesc = isSelf ? 'THEMSELVES' : <strong>${target.name}</strong>;
-if (card.type === 'RED') {
-AudioFX.playBang();
-target.hp -= 1;
-addLog(💥 <strong>${shooter.name}</strong> targeted ${targetDesc} — flipped [${card.display} LIVE]! ${target.name} loses 1 HP (${Math.max(0, target.hp)} HP left)., 'log-red');
-if (target.hp <= 0) {
-target.hp = 0;
-target.alive = false;
-target.shots = 0;
-addLog(☠️ <strong>${target.name} dropped to 0 HP and is ELIMINATED!</strong>, 'log-red');
-}
-} else if (card.type === 'BLACK') {
-AudioFX.playClick();
-if (isSelf) {
-shooter.shots += 2;
-addLog(⚡ <strong>${shooter.name}</strong> targeted THEMSELVES — flipped [${card.display} BLANK]! Gained <strong>+2 bonus charges</strong> (${shooter.shots} left)!, 'log-green');
-} else {
-addLog(💨 <strong>${shooter.name}</strong> targeted ${targetDesc} — flipped [${card.display} BLANK]. Nothing happened., 'log-muted');
-}
-} else if (card.type === 'SPECIAL') {
-AudioFX.playHeal();
-target.hp += 1;
-if (isSelf) {
-shooter.shots += 1;
-addLog(✨ <strong>${shooter.name}</strong> self-drew [${card.display}]! +1 HP (${shooter.hp} HP) and triggered a <strong>+1 bonus chain charge</strong> (${shooter.shots} left)!, 'log-gold');
-} else {
-addLog(💖 <strong>${shooter.name}</strong> targeted ${targetDesc} — flipped [${card.display}]! ${target.name} gained +1 HP (${target.hp} HP)!, 'log-gold');
-}
-}
-render();
-const alivePlayers = state.players.filter(p => p.alive);
-if (alivePlayers.length <= 1) {
-state.phase = 'GAMEOVER';
-const winner = alivePlayers[0];
-addLog(🏆 <strong>GAME OVER! Last survivor: ${winner ? winner.name : 'None'}!</strong>, 'log-gold');
-render();
-return;
-}
-setTimeout(() => {
-resetCardVisual();
-state.targetIdx = null;
-if (shooter.alive && shooter.shots > 0) {
-state.phase = 'AIM';
-addLog(⚡ <strong>${shooter.name}</strong> still has <strong>${shooter.shots}</strong> charge(s) left — pick a target!, 'log-gold');
-} else {
-nextPlayerTurn();
-}
-render();
-}, 1450);
-}, 320);
-}
-function nextPlayerTurn() {
-for (let i = 1; i <= 4; i++) {
-const nextIdx = (state.turnIdx + i) % 4;
-if (state.players[nextIdx].alive) {
-state.turnIdx = nextIdx;
-state.players[nextIdx].shots = 1;
-state.phase = 'AIM';
-addLog(👉 Turn passes to <strong>${state.players[nextIdx].name}</strong> (1 charge)., 'log-muted');
-break;
-}
-}
-}
-function resetCardVisual() {
-document.getElementById('active-card').classList.remove('flipped');
-}
-function render() {
-document.getElementById('deck-count').textContent = state.deck.length;
-const container = document.getElementById('players-container');
-container.innerHTML = '';
-state.players.forEach(p => {
-const card = document.createElement('div');
-card.className = 'player-card';
-if (!p.alive) card.classList.add('dead');
-if (state.phase === 'SWAP' && p.id === state.swapTurnIdx) card.classList.add('active-turn');
-if ((state.phase === 'AIM' || state.phase === 'RESOLVING') && p.id === state.turnIdx && p.alive) card.classList.add('active-turn');
-if (state.targetIdx === p.id && p.alive) card.classList.add('targeted');
-if (state.phase === 'AIM' && p.alive) {
-card.classList.add('selectable');
-card.onclick = () => selectTarget(p.id);
-}
-let hearts = p.alive ? '❤️'.repeat(p.hp) : '💀 Eliminated';
-let badges = '';
-if (state.phase === 'SWAP' && p.locked) badges += <span class="badge badge-lock">Locked</span>;
-if ((state.phase === 'AIM' || state.phase === 'RESOLVING') && p.id === state.turnIdx && p.alive) {
-badges += <span class="badge badge-turn">Turn</span>;
-}
-if (p.shots > 0 && p.alive) {
-badges += <span class="badge badge-shots">🔥${p.shots}x</span>;
-}
-let footerHtml = '';
-if (state.phase === 'SWAP') {
-footerHtml = <div class="init-card-slot">🃏 Hidden Draw Card</div>;
-} else if (state.targetIdx === p.id && p.alive) {
-const isSelf = (p.id === state.turnIdx);
-footerHtml = <div class="init-card-slot" style="border-color:#dc2626; color:#f87171;">🎯 <strong>${isSelf ? 'Targeting Self' : 'Locked On'}</strong></div>;
-}
-card.innerHTML = <div> <div class="p-header"> <div class="p-name">${p.name}</div> <div style="display:flex; gap:4px;">${badges}</div> </div> <div class="hp-bar">${hearts}</div> </div> ${footerHtml};
-container.appendChild(card);
-});
-const banner = document.getElementById('stage-banner');
-const controls = document.getElementById('action-controls');
-controls.innerHTML = '';
-if (state.phase === 'SWAP') {
-const actor = state.players[state.swapTurnIdx];
-banner.textContent = [Draw Swap] ${actor.name}: Swap hidden card or Stand Pat;
-state.players.forEach(target => {
-if (target.id !== actor.id) {
-const btn = document.createElement('button');
-btn.className = 'btn btn-outline';
-btn.disabled = target.locked;
-btn.textContent = target.locked ? ${target.name} (Locked) : Swap ${target.name};
-btn.onclick = () => handleSwapWith(target.id);
-controls.appendChild(btn);
-}
-});
-const lockBtn = document.createElement('button');
-lockBtn.className = 'btn btn-gold';
-lockBtn.textContent = '🗿 Stand Pat';
-lockBtn.onclick = handleLockCard;
-controls.appendChild(lockBtn);
-} else if (state.phase === 'AIM') {
-const shooter = state.players[state.turnIdx];
-if (state.targetIdx === null) {
-banner.textContent = ${shooter.name}'s Turn (${shooter.shots}x) — Tap any active player to target;
-} else {
-const target = state.players[state.targetIdx];
-const isSelf = (shooter.id === target.id);
-banner.textContent = isSelf
-? ⚠️ ${shooter.name} is targeting THEMSELVES! Risk it for bonus charges?
-: 🎯 ${shooter.name} locked onto ${target.name}!;
-const fireBtn = document.createElement('button');
-fireBtn.className = 'btn btn-red';
-fireBtn.style.width = '100%';
-fireBtn.style.maxWidth = '320px';
-fireBtn.style.padding = '12px';
-fireBtn.style.fontSize = '1rem';
-fireBtn.textContent = isSelf ? '⚡ Flip Card (Target Self)' : ⚡ Flip Card (Target ${target.name});
-fireBtn.onclick = pullTrigger;
-controls.appendChild(fireBtn);
-}
-} else if (state.phase === 'RESOLVING') {
-banner.textContent = 'Revealing card...';
-} else if (state.phase === 'GAMEOVER') {
-const winner = state.players.find(p => p.alive);
-banner.textContent = 🏆 Winner: ${winner ? winner.name : ''} survived the table!;
-const restartBtn = document.createElement('button');
-restartBtn.className = 'btn btn-gold';
-restartBtn.textContent = 'Play Again';
-restartBtn.onclick = openSetupModal;
-controls.appendChild(restartBtn);
-}
-}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Skinnasi Card Deduction</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(circle,#14241e 0%,#0d0f12 100%);color:#f8fafc;font-family:-apple-system,sans-serif;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(0,0,0,.6);border-bottom:1px solid rgba(255,255,255,.1)}
+.title{font-weight:800;color:#eab308;font-size:1.05rem}
+.btn{padding:8px 14px;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.88rem}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-gold{background:#eab308;color:#000}
+.btn-red{background:#dc2626;color:#fff;box-shadow:0 4px 15px rgba(220,38,38,.4)}
+.btn-out{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);color:#fff}
+main{flex:1;display:flex;flex-direction:column;max-width:960px;width:100%;margin:0 auto;padding:12px;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:768px){.grid{grid-template-columns:repeat(2,1fr)}}
+.pcard{background:rgba(15,23,42,.9);border:2px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;min-height:110px}
+.pcard.act{border-color:#eab308;box-shadow:0 0 15px rgba(234,179,8,.3)}
+.pcard.tgt{border-color:#dc2626;background:rgba(69,10,10,.7);box-shadow:0 0 18px rgba(220,38,38,.6)}
+.pcard.dead{opacity:.35;filter:grayscale(1)}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+.badge{font-size:.68rem;padding:2px 6px;border-radius:4px;font-weight:800}
+.b-turn{background:#eab308;color:#000}.b-lock{background:#475569;color:#fff}.b-shot{background:#dc2626;color:#fff}
+.hp{font-size:1.05rem;margin:6px 0;min-height:22px}
+.slot{padding:4px;background:rgba(0,0,0,.45);border-radius:6px;text-align:center;font-size:.75rem;color:#94a3b8;border:1px dashed rgba(255,255,255,.2)}
+.stage{display:flex;flex-direction:column;align-items:center;background:rgba(0,0,0,.4);border-radius:14px;border:1px solid rgba(255,255,255,.1);padding:14px;gap:12px}
+.banner{font-size:.96rem;font-weight:700;text-align:center;color:#eab308}
+.cbox{width:100px;height:140px;perspective:1000px}
+.card{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .5s}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.25)}
+.back{background:repeating-linear-gradient(45deg,#1e293b,#1e293b 8px,#0f172a 8px,#0f172a 16px);color:#eab308;font-size:1.8rem}
+.front{background:#f8fafc;color:#0f172a;transform:rotateY(180deg);text-align:center;padding:6px}
+.front.red{color:#dc2626}.front.spec{background:linear-gradient(135deg,#fef08a,#fde047);color:#854d0e;border-color:#eab308}
+.cval{font-size:1.8rem;font-weight:900}.ctag{font-size:.78rem;font-weight:800;margin-top:6px;padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.08)}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+.logs{flex:1;min-height:110px;max-height:170px;background:rgba(0,0,0,.65);border-radius:10px;padding:10px;overflow-y:auto;font-size:.82rem;display:flex;flex-direction:column;gap:4px}
+.l-red{color:#f87171}.l-gold{color:#facc15}.l-green{color:#4ade80}.l-mut{color:#94a3b8}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}
+.mbox{background:#1e293b;border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:20px;max-width:400px;width:100%}
+.mbox input{width:100%;padding:8px 10px;margin:4px 0 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="title">🃏 Skinnasi Deduction</div>
+  <div style="display:flex;align-items:center;gap:10px;font-size:.85rem;color:#94a3b8">
+    <span>Deck: <strong id="dc" style="color:#fff">55</strong></span>
+    <button class="btn btn-out" style="padding:5px 10px" onclick="document.getElementById('modal').style.display='flex'">Restart</button>
+  </div>
+</header>
+<main>
+  <div class="grid" id="pgrid"></div>
+  <div class="stage">
+    <div class="banner" id="banner">Welcome to Skinnasi Table</div>
+    <div class="cbox"><div class="card" id="acard"><div class="face back">⚡</div><div class="face front" id="cfront"><div class="cval" id="cval">♠A</div><div class="ctag" id="ctag">Blank</div></div></div></div>
+    <div class="ctrls" id="ctrls"></div>
+  </div>
+  <div class="logs" id="logs"></div>
+</main>
+<div class="modal" id="modal">
+  <div class="mbox">
+    <h3 style="color:#eab308;margin-bottom:12px">🎲 Player Setup</h3>
+    <input id="n0" value="Player 1"><input id="n1" value="Player 2"><input id="n2" value="Player 3"><input id="n3" value="Player 4">
+    <p style="font-size:.75rem;color:#94a3b8;margin-bottom:12px">55-Card Deck: 20 Black (Blank), 20 Red (Live -1 HP), 15 JQK/Jokers (+1 HP).</p>
+    <button class="btn btn-gold" style="width:100%;padding:12px" onclick="start()">Shuffle &amp; Deal</button>
+  </div>
+</div>
+<script>
+const SFX={c:null,u(){if(!this.c){const A=window.AudioContext||window.webkitAudioContext;if(A)this.c=new A()}if(this.c&&this.c.state==='suspended')this.c.resume()},
+play(f1,f2,t,d){this.u();if(!this.c)return;const n=this.c.currentTime,o=this.c.createOscillator(),g=this.c.createGain();o.type=t;o.frequency.setValueAtTime(f1,n);o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(.4,n);g.gain.exponentialRampToValueAtTime(.01,n+d);o.connect(g);g.connect(this.c.destination);o.start(n);o.stop(n+d)}};
+let S={p:[],d:[],ph:'SETUP',t:0,st:0,tgt:null};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function mkDeck(){
+  const suits=[['♠',0],['♣',0],['♥',1],['♦',1]],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];let d=[];
+  for(let [s,r] of suits)for(let k of ranks){
+    let tp=['J','Q','K'].includes(k)?'SP':(r?'RD':'BK'),lb=tp==='SP'?'Heal +1':(tp==='RD'?'Live -1':'Blank');
+    d.push({v:s+k,tp,lb,red:r});
+  }
+  d.push({v:'🃏Red Joker',tp:'SP',lb:'Joker +1',red:1},{v:'🃏Blk Joker',tp:'SP',lb:'Joker +1',red:0},{v:'🃏Wild Joker',tp:'SP',lb:'Joker +1',red:1});
+  return shuf(d);
+}
+function log(m,c=''){const el=document.getElementById('logs'),d=document.createElement('div');d.className=c;d.innerHTML=m;el.prepend(d)}
+function start(){
+  SFX.u();document.getElementById('modal').style.display='none';document.getElementById('logs').innerHTML='';
+  const ic=shuf([{l:'♠ Spade (First Turn)',sp:1},{l:'♥ Heart',sp:0},{l:'♣ Club',sp:0},{l:'♦ Diamond',sp:0}]);
+  S.p=[0,1,2,3].map(i=>({id:i,n:document.getElementById('n'+i).value.trim()||'Player '+(i+1),hp:3,sh:0,al:1,ic:ic[i],lk:0}));
+  S.d=mkDeck();S.ph='SWAP';S.st=0;S.tgt=null;document.getElementById('acard').classList.remove('flip');
+  log('🎲 Match Started! 55 cards shuffled. Each player dealt 1 hidden draw card.','l-gold');render();
+}
+function swap(tid){
+  SFX.u();const a=S.p[S.st],b=S.p[tid];if(b.lk)return;
+  [a.ic,b.ic]=[b.ic,a.ic];log(`🔄 <b>${a.n}</b> swapped hidden card with <b>${b.n}</b>!`,'l-gold');nextSwap();
+}
+function lock(){SFX.u();const a=S.p[S.st];a.lk=1;log(`🗿 <b>${a.n}</b> declared [STAND PAT]!`,'l-mut');nextSwap()}
+function nextSwap(){
+  S.st++;
+  if(S.st>=4){
+    const idx=S.p.findIndex(x=>x.ic.sp);
+    S.p.forEach(x=>log(`🃏 ${x.n} revealed: ${x.ic.l}`,x.ic.sp?'l-gold':'l-mut'));
+    S.t=idx;S.p[idx].sh=1;S.ph='AIM';log(`🔥 <b>${S.p[idx].n}</b> drew the Spade and goes first!`,'l-red');
+  }
+  render();
+}
+function fire(){
+  if(S.ph!=='AIM'||S.tgt===null)return;SFX.u();
+  if(!S.d.length){S.d=mkDeck();log('♻️ Fresh 55-card deck shuffled in!','l-gold')}
+  S.ph='RES';const sh=S.p[S.t],tg=S.p[S.tgt],self=sh.id===tg.id,c=S.d.pop();
+  const cf=document.getElementById('cfront');document.getElementById('cval').textContent=c.v;document.getElementById('ctag').textContent=c.lb;
+  cf.className='face front'+(c.tp==='SP'?' spec':(c.red?' red':''));document.getElementById('acard').classList.add('flip');
+  sh.sh--;
+  setTimeout(()=>{
+    const td=self?'<b>THEMSELVES</b>':`<b>${tg.n}</b>`;
+    if(c.tp==='RD'){
+      SFX.play(220,55,'sawtooth',.3);tg.hp--;
+      log(`💥 <b>${sh.n}</b> targeted ${td} — [${c.v} LIVE]! ${tg.n} -1 HP (${Math.max(0,tg.hp)} left).`,'l-red');
+      if(tg.hp<=0){tg.hp=0;tg.al=0;tg.sh=0;log(`☠️ <b>${tg.n} is ELIMINATED!</b>`,'l-red')}
+    }else if(c.tp==='BK'){
+      SFX.play(600,120,'triangle',.07);
+      if(self){sh.sh+=2;log(`⚡ <b>${sh.n}</b> targeted SELF — [${c.v} BLANK]! Gained <b>+2 bonus charges</b> (${sh.sh} left)!`,'l-green')}
+      else log(`💨 <b>${sh.n}</b> targeted ${td} — [${c.v} BLANK]. Safe.`,'l-mut');
+    }else{
+      SFX.play(440,880,'sine',.25);tg.hp++;
+      if(self){sh.sh+=1;log(`✨ <b>${sh.n}</b> self-drew [${c.v}]! +1 HP (${sh.hp}) & <b>+1 chain charge</b> (${sh.sh} left)!`,'l-gold')}
+      else log(`💖 <b>${sh.n}</b> targeted ${td} — [${c.v}]! ${tg.n} +1 HP (${tg.hp})!`,'l-gold');
+    }
+    render();
+    const al=S.p.filter(x=>x.al);
+    if(al.length<=1){S.ph='OVER';log(`🏆 <b>GAME OVER! Winner: ${al[0]?al[0].n:'None'}!</b>`,'l-gold');render();return}
+    setTimeout(()=>{
+      document.getElementById('acard').classList.remove('flip');S.tgt=null;
+      if(sh.al&&sh.sh>0){S.ph='AIM';log(`⚡ <b>${sh.n}</b> has <b>${sh.sh}</b> charge(s) left!`,'l-gold')}
+      else{for(let i=1;i<=4;i++){const nx=(S.t+i)%4;if(S.p[nx].al){S.t=nx;S.p[nx].sh=1;S.ph='AIM';log(`👉 ${S.p[nx].n}'s turn (1 charge).`,'l-mut');break}}}
+      render();
+    },1400);
+  },300);
+}
+function render(){
+  document.getElementById('dc').textContent=S.d.length;
+  const g=document.getElementById('pgrid');g.innerHTML='';
+  S.p.forEach(p=>{
+    const d=document.createElement('div');
+    d.className='pcard'+(!p.al?' dead':'')+((S.ph==='SWAP'&&p.id===S.st)||((S.ph==='AIM'||S.ph==='RES')&&p.id===S.t&&p.al)?' act':'')+(S.tgt===p.id&&p.al?' tgt':'');
+    if(S.ph==='AIM'&&p.al){d.style.cursor='pointer';d.onclick=()=>{SFX.u();S.tgt=p.id;render()}}
+    let bg=(S.ph==='SWAP'&&p.lk?'<span class="badge b-lock">LOCKED</span>':'')+((S.ph==='AIM'||S.ph==='RES')&&p.id===S.t&&p.al?'<span class="badge b-turn">TURN</span>':'')+(p.sh>0&&p.al?`<span class="badge b-shot">🔥${p.sh}x</span>`:'');
+    let ft=S.ph==='SWAP'?'<div class="slot">🃏 Hidden Card</div>':(S.tgt===p.id&&p.al?`<div class="slot" style="border-color:#dc2626;color:#f87171">🎯 ${p.id===S.t?'Targeting Self':'Locked On'}</div>`:'');
+    d.innerHTML=`<div><div class="phead"><b>${p.n}</b><div>${bg}</div></div><div class="hp">${p.al?'❤️'.repeat(p.hp):'💀 Out'}</div></div>${ft}`;
+    g.appendChild(d);
+  });
+  const bn=document.getElementById('banner'),ct=document.getElementById('ctrls');ct.innerHTML='';
+  if(S.ph==='SWAP'){
+    const a=S.p[S.st];bn.textContent=`[Draw Swap] ${a.n}: Swap hidden card or Stand Pat`;
+    S.p.forEach(x=>{if(x.id!==a.id){const b=document.createElement('button');b.className='btn btn-out';b.disabled=x.lk;b.textContent=x.lk?`${x.n}(Locked)`:`Swap ${x.n}`;b.onclick=()=>swap(x.id);ct.appendChild(b)}});
+    const lb=document.createElement('button');lb.className='btn btn-gold';lb.textContent='🗿 Stand Pat';lb.onclick=lock;ct.appendChild(lb);
+  }else if(S.ph==='AIM'){
+    const sh=S.p[S.t];
+    if(S.tgt===null)bn.textContent=`${sh.n}'s Turn (${sh.sh}x) — Tap a player to target`;
+    else{
+      const tg=S.p[S.tgt],sf=sh.id===tg.id;
+      bn.textContent=sf?`⚠️ ${sh.n} is targeting SELF!`:`🎯 ${sh.n} locked onto ${tg.n}!`;
+      const fb=document.createElement('button');fb.className='btn btn-red';fb.style.cssText='width:100%;max-width:300px;padding:12px;font-size:1rem';
+      fb.textContent=sf?'⚡ Flip Card (Target Self)':`⚡ Flip Card (Target ${tg.n})`;fb.onclick=fire;ct.appendChild(fb);
+    }
+  }else if(S.ph==='RES')bn.textContent='Revealing card...';
+  else if(S.ph==='OVER'){
+    const w=S.p.find(x=>x.al);bn.textContent=`🏆 Winner: ${w?w.n:''}!`;
+    const rb=document.createElement('button');rb.className='btn btn-gold';rb.textContent='Play Again';rb.onclick=()=>document.getElementById('modal').style.display='flex';ct.appendChild(rb);
+  }
+}
+</script>
+</body>
+</html>
