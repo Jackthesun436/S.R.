@@ -297,215 +297,536 @@ roomCodeInput.addEventListener("input",()=>{
 connect();
 </script>
 
+
 <script type="module">
 import * as THREE from
 "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
-const arena=document.getElementById("arena");
-const mount=document.getElementById("arenaCanvas");
-const enterButton=document.getElementById("enterArenaButton");
-const exitButton=document.getElementById("exitArena");
+const arena = document.getElementById("arena");
+const mount = document.getElementById("arenaCanvas");
+const enterButton = document.getElementById("enterArenaButton");
+const exitButton = document.getElementById("exitArena");
 
-let renderer=null;
-let scene=null;
-let camera=null;
-let animationId=null;
+let renderer = null;
+let scene = null;
+let camera = null;
+let animationId = null;
 
-function makeGraffitiTexture(baseColor,accentColors){
- const canvas=document.createElement("canvas");
- canvas.width=1024;canvas.height=512;
- const ctx=canvas.getContext("2d");
- ctx.fillStyle=baseColor;ctx.fillRect(0,0,1024,512);
+const skinTones = [
+    0xf1c49b,
+    0xb87950,
+    0x8b573d,
+    0xe0a477
+];
 
- for(let i=0;i<90;i++){
-  const color=accentColors[i%accentColors.length];
-  ctx.strokeStyle=color;
-  ctx.lineWidth=4+Math.random()*12;
-  ctx.globalAlpha=.35+Math.random()*.55;
-  ctx.beginPath();
-  const x=Math.random()*1024,y=Math.random()*512;
-  ctx.moveTo(x,y);
-  ctx.lineTo(x+(Math.random()-.5)*250,y+(Math.random()-.5)*180);
-  ctx.stroke();
- }
- ctx.globalAlpha=1;
+const outfitColors = [
+    0x242424,
+    0x8b2920,
+    0x254d72,
+    0x77712a,
+    0x552d60,
+    0x444444
+];
 
- for(let i=0;i<24;i++){
-  ctx.save();
-  ctx.translate(Math.random()*1024,Math.random()*512);
-  ctx.rotate((Math.random()-.5)*1.1);
-  ctx.fillStyle=accentColors[i%accentColors.length];
-  ctx.font="bold "+(20+Math.random()*45)+"px Arial";
-  ctx.fillText(["SR","NO RULES","VOID","CHAOS","404","STAY BACK"][i%6],0,0);
-  ctx.restore();
- }
+const accentColors = [
+    0xe94a24,
+    0xf0c52c,
+    0x2676c7,
+    0x43a36b
+];
 
- const texture=new THREE.CanvasTexture(canvas);
- texture.colorSpace=THREE.SRGBColorSpace;
- return texture;
+const helmetTypes = [
+    "MOTORCYCLE",
+    "TACTICAL",
+    "WELDING"
+];
+
+function randomItem(array) {
+    return array[Math.floor(Math.random() * array.length)];
 }
 
-function addWall(width,height,position,rotation,color){
- const texture=makeGraffitiTexture("#292727",[
-  "#e33d27","#e9c52d","#ed8129","#2778c6",color
- ]);
- const material=new THREE.MeshStandardMaterial({
-  map:texture,roughness:1
- });
- const wall=new THREE.Mesh(
-  new THREE.PlaneGeometry(width,height),material
- );
- wall.position.set(...position);
- wall.rotation.y=rotation;
- scene.add(wall);
+function shuffled(array) {
+    const result = [...array];
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    return result;
 }
 
-function addChair(x,z,rotation){
- const group=new THREE.Group();
- group.position.set(x,0,z);
- group.rotation.y=rotation;
-
- const metal=new THREE.MeshStandardMaterial({
-  color:0x333333,metalness:.7,roughness:.5
- });
- const seat=new THREE.Mesh(
-  new THREE.BoxGeometry(1.05,.14,1.05),metal
- );
- seat.position.y=.65;group.add(seat);
-
- const back=new THREE.Mesh(
-  new THREE.BoxGeometry(1.05,1.1,.14),metal
- );
- back.position.set(0,1.2,-.45);group.add(back);
-
- const legGeo=new THREE.BoxGeometry(.09,.65,.09);
- [[-.4,-.4],[.4,-.4],[-.4,.4],[.4,.4]].forEach(([a,b])=>{
-  const leg=new THREE.Mesh(legGeo,metal);
-  leg.position.set(a,.32,b);group.add(leg);
- });
- scene.add(group);
+function material(color, metalness = 0, roughness = 0.8) {
+    return new THREE.MeshStandardMaterial({
+        color,
+        metalness,
+        roughness
+    });
 }
 
-function addTable(){
- const metal=new THREE.MeshStandardMaterial({
-  color:0x343434,metalness:.55,roughness:.55
- });
- const top=new THREE.Mesh(
-  new THREE.BoxGeometry(4.2,.25,4.2),metal
- );
- top.position.y=1.15;scene.add(top);
+function addBox(group, size, position, color, metalness = 0) {
+    const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(...size),
+        material(color, metalness)
+    );
 
- const dark=new THREE.MeshStandardMaterial({color:0x171717});
- const leg=new THREE.Mesh(
-  new THREE.BoxGeometry(1.2,1.1,1.2),dark
- );
- leg.position.y=.55;scene.add(leg);
-
- const stripe=new THREE.MeshStandardMaterial({
-  color:0xe94a24,emissive:0x481000
- });
- const mark=new THREE.Mesh(
-  new THREE.BoxGeometry(2.4,.025,.08),stripe
- );
- mark.position.set(0,1.29,0);scene.add(mark);
+    mesh.position.set(...position);
+    group.add(mesh);
+    return mesh;
 }
 
-function buildArena(){
- scene=new THREE.Scene();
- scene.background=new THREE.Color(0x090909);
- scene.fog=new THREE.Fog(0x090909,12,35);
+function addSphere(group, radius, position, color) {
+    const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 16, 12),
+        material(color)
+    );
 
- camera=new THREE.PerspectiveCamera(
-  65,window.innerWidth/window.innerHeight,.1,100
- );
-
- // Fixed preview viewpoint, looking toward the central table.
- camera.position.set(0,3.4,8.5);
- camera.lookAt(0,1.1,0);
-
- renderer=new THREE.WebGLRenderer({antialias:true});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
- renderer.setSize(window.innerWidth,window.innerHeight);
- renderer.outputColorSpace=THREE.SRGBColorSpace;
- mount.replaceChildren(renderer.domElement);
-
- const ambient=new THREE.AmbientLight(0xffffff,.65);
- scene.add(ambient);
-
- const light=new THREE.PointLight(0xff7840,45,18);
- light.position.set(0,7,0);
- scene.add(light);
-
- const floor=new THREE.Mesh(
-  new THREE.PlaneGeometry(24,24),
-  new THREE.MeshStandardMaterial({
-   color:0x242424,roughness:.95
-  })
- );
- floor.rotation.x=-Math.PI/2;
- floor.position.y=0;
- scene.add(floor);
-
- const back=new THREE.Mesh(
-  new THREE.PlaneGeometry(20,7),
-  new THREE.MeshStandardMaterial({
-   map:makeGraffitiTexture("#272727",[
-    "#e33d27","#e9c52d","#ed8129","#2778c6"
-   ])
-  })
- );
- back.position.set(0,3.5,-8);
- scene.add(back);
-
- addWall(16,7,[0,3.5,8],Math.PI, "#e33d27");
- addWall(16,7,[-8,3.5,0],Math.PI/2,"#2778c6");
- addWall(16,7,[8,3.5,0],-Math.PI/2,"#ed8129");
-
- addTable();
-
- addChair(0,3.4,Math.PI);
- addChair(0,-3.4,0);
- addChair(3.4,0,-Math.PI/2);
- addChair(-3.4,0,Math.PI/2);
-
- const ceiling=new THREE.Mesh(
-  new THREE.PlaneGeometry(20,20),
-  new THREE.MeshStandardMaterial({color:0x171717})
- );
- ceiling.rotation.x=Math.PI/2;
- ceiling.position.y=7;
- scene.add(ceiling);
-
- function render(){
-  animationId=requestAnimationFrame(render);
-  renderer.render(scene,camera);
- }
- render();
+    mesh.position.set(...position);
+    group.add(mesh);
+    return mesh;
 }
 
-function openArena(){
- arena.style.display="block";
- if(!renderer)buildArena();
- else resizeArena();
+function createHelmet(group, type, accent) {
+
+    if (type === "MOTORCYCLE") {
+
+        addSphere(
+            group,
+            0.34,
+            [0, 2.08, 0],
+            0x242424
+        );
+
+        addBox(
+            group,
+            [0.49, 0.13, 0.35],
+            [0, 2.02, 0.17],
+            accent,
+            0.3
+        );
+
+        addBox(
+            group,
+            [0.40, 0.12, 0.05],
+            [0, 2.08, 0.32],
+            0x111820,
+            0.7
+        );
+
+    } else if (type === "TACTICAL") {
+
+        addSphere(
+            group,
+            0.34,
+            [0, 2.10, 0],
+            0x353b3c
+        );
+
+        addBox(
+            group,
+            [0.52, 0.19, 0.38],
+            [0, 2.02, 0.04],
+            0x242b2c
+        );
+
+        addBox(
+            group,
+            [0.48, 0.13, 0.07],
+            [0, 2.10, 0.30],
+            0x12191c,
+            0.5
+        );
+
+        addBox(
+            group,
+            [0.12, 0.08, 0.10],
+            [0, 2.34, 0],
+            accent
+        );
+
+    } else {
+
+        addBox(
+            group,
+            [0.60, 0.58, 0.53],
+            [0, 2.08, 0],
+            0x444444,
+            0.6
+        );
+
+        addBox(
+            group,
+            [0.40, 0.24, 0.06],
+            [0, 2.10, 0.29],
+            0x171717,
+            0.7
+        );
+
+        addBox(
+            group,
+            [0.43, 0.07, 0.06],
+            [0, 1.92, 0.29],
+            accent,
+            0.3
+        );
+    }
 }
 
-function closeArena(){
- arena.style.display="none";
- if(animationId)cancelAnimationFrame(animationId);
- animationId=null;
+function createCharacter(index, skinColor) {
+
+    const group = new THREE.Group();
+
+    const outfit = randomItem(outfitColors);
+    const accent = randomItem(accentColors);
+    const helmet = randomItem(helmetTypes);
+
+    const dark = 0x171717;
+    const skin = skinColor;
+
+    // Legs
+    addBox(group, [0.25, 0.62, 0.29],
+        [-0.17, 0.58, 0], dark);
+
+    addBox(group, [0.25, 0.62, 0.29],
+        [0.17, 0.58, 0], dark);
+
+    // Boots
+    addBox(group, [0.29, 0.18, 0.43],
+        [-0.17, 0.12, 0.08], 0x111111);
+
+    addBox(group, [0.29, 0.18, 0.43],
+        [0.17, 0.12, 0.08], 0x111111);
+
+    // Torso and jacket
+    addBox(group, [0.76, 0.82, 0.42],
+        [0, 1.32, 0], outfit);
+
+    // Jacket graphic
+    addBox(group, [0.12, 0.58, 0.035],
+        [0, 1.32, 0.23], accent);
+
+    addBox(group, [0.32, 0.08, 0.04],
+        [0, 1.63, 0.24], 0x111111);
+
+    // Arms
+    addBox(group, [0.23, 0.67, 0.25],
+        [-0.49, 1.34, 0], outfit);
+
+    addBox(group, [0.23, 0.67, 0.25],
+        [0.49, 1.34, 0], outfit);
+
+    // Gloves
+    addBox(group, [0.22, 0.18, 0.24],
+        [-0.49, 0.98, 0], dark);
+
+    addBox(group, [0.22, 0.18, 0.24],
+        [0.49, 0.98, 0], dark);
+
+    // Neck
+    addBox(group, [0.22, 0.18, 0.22],
+        [0, 1.82, 0], skin);
+
+    // Head
+    addSphere(group, 0.29, [0, 2.08, 0], skin);
+
+    // Face-covering helmet
+    createHelmet(group, helmet, accent);
+
+    // Shoulder markings
+    addBox(group, [0.18, 0.09, 0.04],
+        [-0.30, 1.60, 0.22], accent);
+
+    addBox(group, [0.18, 0.09, 0.04],
+        [0.30, 1.60, 0.22], accent);
+
+    // Seat positions
+    const positions = [
+        [0, 3.4, Math.PI],
+        [0, -3.4, 0],
+        [3.4, 0, -Math.PI / 2],
+        [-3.4, 0, Math.PI / 2]
+    ];
+
+    const [x, z, rotation] = positions[index];
+
+    group.position.set(x, 0, z);
+    group.rotation.y = rotation;
+
+    scene.add(group);
+
+    return group;
 }
 
-function resizeArena(){
- if(!renderer||!camera)return;
- camera.aspect=window.innerWidth/window.innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(window.innerWidth,window.innerHeight);
+function makeGraffitiTexture() {
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 512;
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#292727";
+    ctx.fillRect(0, 0, 1024, 512);
+
+    const colors = [
+        "#e33d27",
+        "#e9c52d",
+        "#ed8129",
+        "#2778c6"
+    ];
+
+    for (let i = 0; i < 100; i++) {
+
+        ctx.strokeStyle = randomItem(colors);
+        ctx.lineWidth = 4 + Math.random() * 12;
+
+        ctx.beginPath();
+
+        const x = Math.random() * 1024;
+        const y = Math.random() * 512;
+
+        ctx.moveTo(x, y);
+        ctx.lineTo(
+            x + (Math.random() - 0.5) * 250,
+            y + (Math.random() - 0.5) * 180
+        );
+
+        ctx.stroke();
+    }
+
+    for (let i = 0; i < 24; i++) {
+
+        ctx.save();
+
+        ctx.translate(
+            Math.random() * 1024,
+            Math.random() * 512
+        );
+
+        ctx.rotate((Math.random() - 0.5) * 1.1);
+
+        ctx.fillStyle = randomItem(colors);
+        ctx.font = "bold 38px Arial";
+
+        ctx.fillText(
+            randomItem(["SR", "VOID", "CHAOS", "404", "NO RULES"]),
+            0, 0
+        );
+
+        ctx.restore();
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    return texture;
 }
 
-enterButton.addEventListener("click",openArena);
-exitButton.addEventListener("click",closeArena);
-window.addEventListener("resize",resizeArena);
+function addChair(x, z, rotation) {
+
+    const group = new THREE.Group();
+
+    group.position.set(x, 0, z);
+    group.rotation.y = rotation;
+
+    const metal = material(0x333333, 0.7, 0.5);
+
+    const seat = new THREE.Mesh(
+        new THREE.BoxGeometry(1.05, 0.14, 1.05),
+        metal
+    );
+
+    seat.position.y = 0.65;
+    group.add(seat);
+
+    const back = new THREE.Mesh(
+        new THREE.BoxGeometry(1.05, 1.1, 0.14),
+        metal
+    );
+
+    back.position.set(0, 1.2, -0.45);
+    group.add(back);
+
+    scene.add(group);
+}
+
+function addTable() {
+
+    const top = new THREE.Mesh(
+        new THREE.BoxGeometry(4.2, 0.25, 4.2),
+        material(0x343434, 0.55, 0.55)
+    );
+
+    top.position.y = 1.15;
+    scene.add(top);
+
+    const leg = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 1.1, 1.2),
+        material(0x171717)
+    );
+
+    leg.position.y = 0.55;
+    scene.add(leg);
+
+    const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 0.025, 0.08),
+        material(0xe94a24, 0.2)
+    );
+
+    stripe.position.set(0, 1.29, 0);
+    scene.add(stripe);
+}
+
+function addWall(width, height, position, rotation) {
+
+    const wall = new THREE.Mesh(
+        new THREE.PlaneGeometry(width, height),
+        new THREE.MeshStandardMaterial({
+            map: makeGraffitiTexture(),
+            roughness: 1
+        })
+    );
+
+    wall.position.set(...position);
+    wall.rotation.y = rotation;
+
+    scene.add(wall);
+}
+
+function buildArena() {
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090909);
+    scene.fog = new THREE.Fog(0x090909, 12, 35);
+
+    camera = new THREE.PerspectiveCamera(
+        65,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        100
+    );
+
+    camera.position.set(0, 3.4, 8.5);
+    camera.lookAt(0, 1.1, 0);
+
+    renderer = new THREE.WebGLRenderer({
+        antialias: true
+    });
+
+    renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio, 2)
+    );
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    mount.replaceChildren(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+
+    const light = new THREE.PointLight(0xff7840, 45, 18);
+    light.position.set(0, 7, 0);
+    scene.add(light);
+
+    const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(24, 24),
+        material(0x242424)
+    );
+
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    addWall(16, 7, [0, 3.5, -8], 0);
+    addWall(16, 7, [0, 3.5, 8], Math.PI);
+    addWall(16, 7, [-8, 3.5, 0], Math.PI / 2);
+    addWall(16, 7, [8, 3.5, 0], -Math.PI / 2);
+
+    addTable();
+
+    addChair(0, 3.4, Math.PI);
+    addChair(0, -3.4, 0);
+    addChair(3.4, 0, -Math.PI / 2);
+    addChair(-3.4, 0, Math.PI / 2);
+
+    // One of each skin tone, randomly assigned.
+    const assignedSkins = shuffled(skinTones);
+
+    for (let i = 0; i < 4; i++) {
+        createCharacter(i, assignedSkins[i]);
+    }
+
+    const ceiling = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 20),
+        material(0x171717)
+    );
+
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = 7;
+    scene.add(ceiling);
+}
+
+function animate() {
+
+    if (!arena || arena.style.display === "none") {
+        animationId = null;
+        return;
+    }
+
+    animationId = requestAnimationFrame(animate);
+    renderer.render(scene, camera);
+}
+
+function resizeArena() {
+
+    if (!renderer || !camera) return;
+
+    camera.aspect =
+        window.innerWidth / window.innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+}
+
+function openArena() {
+
+    arena.style.display = "block";
+
+    if (!renderer) {
+        buildArena();
+    }
+
+    resizeArena();
+
+    if (animationId === null) {
+        animate();
+    }
+}
+
+function closeArena() {
+
+    arena.style.display = "none";
+
+    if (animationId !== null) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+    }
+}
+
+enterButton.addEventListener("click", openArena);
+exitButton.addEventListener("click", closeArena);
+
+window.addEventListener("resize", resizeArena);
+
 </script>
+
 
 </body>
 </html>
