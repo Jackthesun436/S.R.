@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -25,7 +24,6 @@ button:disabled{background:#555}
 .player{display:flex;justify-content:space-between;padding:12px;margin:7px 0;background:#111;border:1px solid #333;gap:8px}
 .host{color:#ff9b43;font-size:11px}
 #roomPanel{display:none}
-footer{text-align:center;padding:20px;color:#555;font-size:11px}
 
 #arena{
  display:none;
@@ -43,21 +41,29 @@ footer{text-align:center;padding:20px;color:#555;font-size:11px}
  display:flex;
  justify-content:space-between;
  align-items:center;
- gap:12px;
+ gap:10px;
  pointer-events:none;
 }
 #arenaTitle{
  color:white;
  font-weight:bold;
- letter-spacing:3px;
+ letter-spacing:2px;
  text-shadow:0 2px 8px black;
+ font-size:13px;
 }
-#exitArena{
- width:auto;
- margin:0;
- padding:12px 18px;
+#arenaButtons{
+ display:flex;
+ gap:7px;
  pointer-events:auto;
 }
+#arenaButtons button{
+ width:auto;
+ margin:0;
+ padding:11px 12px;
+ font-size:10px;
+}
+#exitArena{background:#333;border:1px solid #777}
+#spectatorButton{background:#b33b25}
 #arenaHint{
  position:absolute;
  bottom:15px;
@@ -68,7 +74,9 @@ footer{text-align:center;padding:20px;color:#555;font-size:11px}
  font-size:12px;
  text-shadow:0 2px 8px black;
  pointer-events:none;
+ padding:0 12px;
 }
+footer{text-align:center;padding:20px;color:#555;font-size:11px}
 </style>
 </head>
 
@@ -117,15 +125,23 @@ footer{text-align:center;padding:20px;color:#555;font-size:11px}
  </section>
 </main>
 
-<footer>S.R. PROJECT // 3D ARENA DEVELOPMENT</footer>
+<footer>S.R. PROJECT // PART 6 CAMERA SYSTEM</footer>
 
 <div id="arena">
  <div id="arenaCanvas"></div>
+
  <div id="arenaTop">
-  <div id="arenaTitle">S.R. ARENA // PREVIEW</div>
-  <button id="exitArena">EXIT ARENA</button>
+  <div id="arenaTitle">S.R. ARENA // FIRST-PERSON</div>
+
+  <div id="arenaButtons">
+   <button id="spectatorButton">TEST SPECTATOR VIEW</button>
+   <button id="exitArena">EXIT ARENA</button>
+  </div>
  </div>
- <div id="arenaHint">3D ENVIRONMENT PREVIEW // CAMERA FIXED</div>
+
+ <div id="arenaHint">
+  FIRST-PERSON VIEW // CAMERA LOCKED
+ </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -133,8 +149,8 @@ footer{text-align:center;padding:20px;color:#555;font-size:11px}
 <script>
 const SUPABASE_URL="https://cfgduyxvyrcpgtpndvks.supabase.co";
 
-// Paste your existing PUBLIC publishable key here.
-const SUPABASE_KEY="sb_publishable_FtGRD3__0y6LPr6sShiilQ_VZ7QFlVG";
+// Keep your existing PUBLIC publishable key here.
+const SUPABASE_KEY="PASTE_YOUR_PUBLISHABLE_KEY_HERE";
 
 const statusBox=document.getElementById("connectionStatus");
 const nameInput=document.getElementById("playerName");
@@ -146,143 +162,267 @@ let currentUser=null;
 let currentRoom=null;
 let realtimeChannel=null;
 let busy=false;
+let roomPlayers=[];
 
-function setStatus(message){statusBox.textContent=message}
+function setStatus(message){
+ statusBox.textContent=message;
+}
 
 function getPlayerName(){
  const name=nameInput.value.trim();
- if(!name){setStatus("ERROR: ENTER A PLAYER NAME.");return null}
+ if(!name){
+  setStatus("ERROR: ENTER A PLAYER NAME.");
+  return null;
+ }
  return name;
 }
 
 async function connect(){
  try{
   if(!window.supabase)throw new Error("SUPABASE LIBRARY NOT LOADED");
-  if(SUPABASE_KEY==="PASTE_YOUR_PUBLISHABLE_KEY_HERE")
-   throw new Error("PUBLISHABLE KEY NOT CONFIGURED");
+
+  if(SUPABASE_KEY==="PASTE_YOUR_PUBLISHABLE_KEY_HERE"){
+   throw new Error("ADD YOUR EXISTING PUBLISHABLE KEY");
+  }
 
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
   const {data,error}=await db.auth.getSession();
   if(error)throw error;
 
-  if(data.session)currentUser=data.session.user;
-  else{
+  if(data.session){
+   currentUser=data.session.user;
+  }else{
    const result=await db.auth.signInAnonymously();
    if(result.error)throw result.error;
    currentUser=result.data.user;
   }
+
   setStatus("CONNECTED // PLAYER AUTHENTICATED");
- }catch(e){setStatus("CONNECTION ERROR: "+e.message)}
+
+ }catch(e){
+  setStatus("CONNECTION ERROR: "+e.message);
+ }
 }
 
 async function createRoom(){
  if(busy||!db||!currentUser)return;
- const name=getPlayerName();if(!name)return;
- busy=true;setStatus("CREATING ROOM...");
+
+ const name=getPlayerName();
+ if(!name)return;
+
+ busy=true;
+ setStatus("CREATING ROOM...");
+
  try{
-  const {error}=await db.rpc("sr_create_room",{p_player_name:name});
+  const {error}=await db.rpc("sr_create_room",{
+   p_player_name:name
+  });
   if(error)throw error;
+
   const {data,error:readError}=await db.from("sr_rooms")
    .select("id,room_code,status,max_players,host_user_id")
    .eq("host_user_id",currentUser.id)
-   .order("created_at",{ascending:false}).limit(1);
+   .order("created_at",{ascending:false})
+   .limit(1);
+
   if(readError)throw readError;
   if(!data?.length)throw new Error("ROOM DETAILS NOT FOUND");
+
   await enterRoom(data[0]);
   setStatus("ROOM CREATED SUCCESSFULLY");
- }catch(e){setStatus("CREATE FAILED: "+e.message)}
- finally{busy=false}
+
+ }catch(e){
+  setStatus("CREATE FAILED: "+e.message);
+ }finally{
+  busy=false;
+ }
 }
 
 async function joinRoom(){
  if(busy||!db||!currentUser)return;
- const name=getPlayerName();if(!name)return;
+
+ const name=getPlayerName();
+ if(!name)return;
+
  const code=roomCodeInput.value.trim().toUpperCase();
- if(!code){setStatus("ENTER A ROOM CODE");return}
- busy=true;setStatus("JOINING ROOM...");
+ if(!code){
+  setStatus("ENTER A ROOM CODE");
+  return;
+ }
+
+ busy=true;
+ setStatus("JOINING ROOM...");
+
  try{
   const {error}=await db.rpc("sr_join_room",{
-   p_room_code:code,p_player_name:name
+   p_room_code:code,
+   p_player_name:name
   });
+
   if(error)throw error;
+
   const {data,error:readError}=await db.from("sr_rooms")
    .select("id,room_code,status,max_players,host_user_id")
-   .eq("room_code",code).limit(1);
+   .eq("room_code",code)
+   .limit(1);
+
   if(readError)throw readError;
   if(!data?.length)throw new Error("ROOM NOT FOUND");
+
   await enterRoom(data[0]);
   setStatus("JOINED ROOM SUCCESSFULLY");
- }catch(e){setStatus("JOIN FAILED: "+e.message)}
- finally{busy=false}
+
+ }catch(e){
+  setStatus("JOIN FAILED: "+e.message);
+ }finally{
+  busy=false;
+ }
 }
 
 async function enterRoom(room){
  currentRoom=room;
+
  document.getElementById("roomCodeDisplay").textContent=room.room_code;
  document.getElementById("profilePanel").style.display="none";
  document.getElementById("createPanel").style.display="none";
  document.getElementById("joinPanel").style.display="none";
  roomPanel.style.display="block";
+
  await refreshPlayers();
 
- if(realtimeChannel)await db.removeChannel(realtimeChannel);
+ if(realtimeChannel){
+  await db.removeChannel(realtimeChannel);
+ }
+
  realtimeChannel=db.channel("sr-room-"+room.id)
   .on("postgres_changes",{
-   event:"*",schema:"public",table:"sr_room_players",
+   event:"*",
+   schema:"public",
+   table:"sr_room_players",
    filter:"room_id=eq."+room.id
   },refreshPlayers)
   .subscribe(state=>{
-   if(state==="SUBSCRIBED")setStatus("ROOM CONNECTED // LIVE UPDATES ACTIVE");
+   if(state==="SUBSCRIBED"){
+    setStatus("ROOM CONNECTED // LIVE UPDATES ACTIVE");
+   }
   });
 }
 
 async function refreshPlayers(){
  if(!currentRoom)return;
+
  try{
   const {data,error}=await db.from("sr_room_players")
    .select("user_id,player_name,seat,joined_at")
-   .eq("room_id",currentRoom.id).order("seat",{ascending:true});
+   .eq("room_id",currentRoom.id)
+   .order("seat",{ascending:true});
+
   if(error)throw error;
+
+  roomPlayers=data||[];
+
   const list=document.getElementById("playerList");
   list.replaceChildren();
-  document.getElementById("playerCount").textContent=
-   "PLAYERS: "+data.length+" / 4";
 
-  data.forEach(p=>{
-   const row=document.createElement("div");row.className="player";
-   const name=document.createElement("span");name.textContent=p.player_name||"PLAYER";
-   const tag=document.createElement("span");tag.className="host";
-   tag.textContent=p.user_id===currentRoom.host_user_id?"HOST":"PLAYER";
-   row.append(name,tag);list.appendChild(row);
+  document.getElementById("playerCount").textContent=
+   "PLAYERS: "+roomPlayers.length+" / 4";
+
+  roomPlayers.forEach(p=>{
+   const row=document.createElement("div");
+   row.className="player";
+
+   const name=document.createElement("span");
+   name.textContent=p.player_name||"PLAYER";
+
+   const tag=document.createElement("span");
+   tag.className="host";
+   tag.textContent=
+    p.user_id===currentRoom.host_user_id?"HOST":"PLAYER";
+
+   row.append(name,tag);
+   list.appendChild(row);
   });
- }catch(e){setStatus("PLAYER LIST ERROR: "+e.message)}
+
+ }catch(e){
+  setStatus("PLAYER LIST ERROR: "+e.message);
+ }
 }
 
 async function leaveRoom(){
  if(!currentRoom||busy)return;
- busy=true;setStatus("LEAVING ROOM...");
+
+ busy=true;
+ setStatus("LEAVING ROOM...");
+
  try{
   const {error}=await db.from("sr_room_players").delete()
-   .eq("room_id",currentRoom.id).eq("user_id",currentUser.id);
+   .eq("room_id",currentRoom.id)
+   .eq("user_id",currentUser.id);
+
   if(error)throw error;
-  if(realtimeChannel)await db.removeChannel(realtimeChannel);
-  realtimeChannel=null;currentRoom=null;
+
+  if(realtimeChannel){
+   await db.removeChannel(realtimeChannel);
+  }
+
+  realtimeChannel=null;
+  currentRoom=null;
+  roomPlayers=[];
+
   roomPanel.style.display="none";
   document.getElementById("profilePanel").style.display="block";
   document.getElementById("createPanel").style.display="block";
   document.getElementById("joinPanel").style.display="block";
+
   setStatus("LEFT ROOM SUCCESSFULLY");
- }catch(e){setStatus("LEAVE FAILED: "+e.message)}
- finally{busy=false}
+
+ }catch(e){
+  setStatus("LEAVE FAILED: "+e.message);
+ }finally{
+  busy=false;
+ }
 }
 
 async function copyRoomCode(){
  if(!currentRoom)return;
+
  try{
   await navigator.clipboard.writeText(currentRoom.room_code);
   setStatus("ROOM CODE COPIED");
- }catch(e){setStatus("COPY FAILED. COPY THE CODE MANUALLY")}
+ }catch(e){
+  setStatus("COPY FAILED. COPY THE CODE MANUALLY");
+ }
 }
+
+/* Camera module uses this function to identify the current player's seat. */
+window.SR_GET_PLAYER_CONTEXT=async function(){
+ if(!db||!currentUser||!currentRoom){
+  throw new Error("PLAYER ROOM SESSION NOT FOUND");
+ }
+
+ const {data,error}=await db.from("sr_room_players")
+  .select("user_id,player_name,seat")
+  .eq("room_id",currentRoom.id)
+  .order("seat",{ascending:true});
+
+ if(error)throw error;
+
+ const players=data||[];
+ const myIndex=players.findIndex(
+  p=>p.user_id===currentUser.id
+ );
+
+ if(myIndex<0){
+  throw new Error("YOUR PLAYER SEAT WAS NOT FOUND");
+ }
+
+ return {
+  seatIndex:myIndex,
+  playerName:players[myIndex].player_name,
+  playerCount:players.length
+ };
+};
 
 document.getElementById("createButton").onclick=createRoom;
 document.getElementById("joinButton").onclick=joinRoom;
@@ -291,542 +431,470 @@ document.getElementById("refreshButton").onclick=refreshPlayers;
 document.getElementById("copyCodeButton").onclick=copyRoomCode;
 
 roomCodeInput.addEventListener("input",()=>{
- roomCodeInput.value=roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+ roomCodeInput.value=
+  roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
 });
 
 connect();
 </script>
 
-
 <script type="module">
 import * as THREE from
 "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
-const arena = document.getElementById("arena");
-const mount = document.getElementById("arenaCanvas");
-const enterButton = document.getElementById("enterArenaButton");
-const exitButton = document.getElementById("exitArena");
+const arena=document.getElementById("arena");
+const mount=document.getElementById("arenaCanvas");
+const enterButton=document.getElementById("enterArenaButton");
+const exitButton=document.getElementById("exitArena");
+const spectatorButton=document.getElementById("spectatorButton");
+const arenaTitle=document.getElementById("arenaTitle");
+const arenaHint=document.getElementById("arenaHint");
 
-let renderer = null;
-let scene = null;
-let camera = null;
-let animationId = null;
+let renderer=null;
+let scene=null;
+let camera=null;
+let animationId=null;
+let currentSeat=0;
+let spectatorMode=false;
+let characters=[];
 
-const skinTones = [
-    0xf1c49b,
-    0xb87950,
-    0x8b573d,
-    0xe0a477
+const skinTones=[
+ 0xf1c49b,
+ 0xb87950,
+ 0x8b573d,
+ 0xe0a477
 ];
 
-const outfitColors = [
-    0x242424,
-    0x8b2920,
-    0x254d72,
-    0x77712a,
-    0x552d60,
-    0x444444
+const outfitColors=[
+ 0x242424,0x8b2920,0x254d72,
+ 0x77712a,0x552d60,0x444444
 ];
 
-const accentColors = [
-    0xe94a24,
-    0xf0c52c,
-    0x2676c7,
-    0x43a36b
+const accentColors=[
+ 0xe94a24,0xf0c52c,0x2676c7,0x43a36b
 ];
 
-const helmetTypes = [
-    "MOTORCYCLE",
-    "TACTICAL",
-    "WELDING"
+const helmetTypes=[
+ "MOTORCYCLE","TACTICAL","WELDING"
 ];
 
-function randomItem(array) {
-    return array[Math.floor(Math.random() * array.length)];
+function randomItem(array){
+ return array[Math.floor(Math.random()*array.length)];
 }
 
-function shuffled(array) {
-    const result = [...array];
+function shuffled(array){
+ const result=[...array];
 
-    for (let i = result.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [result[i], result[j]] = [result[j], result[i]];
-    }
+ for(let i=result.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [result[i],result[j]]=[result[j],result[i]];
+ }
 
-    return result;
+ return result;
 }
 
-function material(color, metalness = 0, roughness = 0.8) {
-    return new THREE.MeshStandardMaterial({
-        color,
-        metalness,
-        roughness
-    });
+function mat(color,metalness=0,roughness=0.8){
+ return new THREE.MeshStandardMaterial({
+  color,metalness,roughness
+ });
 }
 
-function addBox(group, size, position, color, metalness = 0) {
-    const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(...size),
-        material(color, metalness)
-    );
+function addBox(group,size,position,color,metalness=0){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(...size),
+  mat(color,metalness)
+ );
 
-    mesh.position.set(...position);
-    group.add(mesh);
-    return mesh;
+ mesh.position.set(...position);
+ group.add(mesh);
+ return mesh;
 }
 
-function addSphere(group, radius, position, color) {
-    const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(radius, 16, 12),
-        material(color)
-    );
+function addSphere(group,radius,position,color){
+ const mesh=new THREE.Mesh(
+  new THREE.SphereGeometry(radius,16,12),
+  mat(color)
+ );
 
-    mesh.position.set(...position);
-    group.add(mesh);
-    return mesh;
+ mesh.position.set(...position);
+ group.add(mesh);
+ return mesh;
 }
 
-function createHelmet(group, type, accent) {
+function createHelmet(group,type,accent){
 
-    if (type === "MOTORCYCLE") {
+ if(type==="MOTORCYCLE"){
+  addSphere(group,0.34,[0,2.08,0],0x242424);
+  addBox(group,[0.49,0.13,0.35],[0,2.02,0.17],accent,0.3);
+  addBox(group,[0.40,0.12,0.05],[0,2.08,0.32],0x111820,0.7);
 
-        addSphere(
-            group,
-            0.34,
-            [0, 2.08, 0],
-            0x242424
-        );
+ }else if(type==="TACTICAL"){
+  addSphere(group,0.34,[0,2.10,0],0x353b3c);
+  addBox(group,[0.52,0.19,0.38],[0,2.02,0.04],0x242b2c);
+  addBox(group,[0.48,0.13,0.07],[0,2.10,0.30],0x12191c,0.5);
+  addBox(group,[0.12,0.08,0.10],[0,2.34,0],accent);
 
-        addBox(
-            group,
-            [0.49, 0.13, 0.35],
-            [0, 2.02, 0.17],
-            accent,
-            0.3
-        );
-
-        addBox(
-            group,
-            [0.40, 0.12, 0.05],
-            [0, 2.08, 0.32],
-            0x111820,
-            0.7
-        );
-
-    } else if (type === "TACTICAL") {
-
-        addSphere(
-            group,
-            0.34,
-            [0, 2.10, 0],
-            0x353b3c
-        );
-
-        addBox(
-            group,
-            [0.52, 0.19, 0.38],
-            [0, 2.02, 0.04],
-            0x242b2c
-        );
-
-        addBox(
-            group,
-            [0.48, 0.13, 0.07],
-            [0, 2.10, 0.30],
-            0x12191c,
-            0.5
-        );
-
-        addBox(
-            group,
-            [0.12, 0.08, 0.10],
-            [0, 2.34, 0],
-            accent
-        );
-
-    } else {
-
-        addBox(
-            group,
-            [0.60, 0.58, 0.53],
-            [0, 2.08, 0],
-            0x444444,
-            0.6
-        );
-
-        addBox(
-            group,
-            [0.40, 0.24, 0.06],
-            [0, 2.10, 0.29],
-            0x171717,
-            0.7
-        );
-
-        addBox(
-            group,
-            [0.43, 0.07, 0.06],
-            [0, 1.92, 0.29],
-            accent,
-            0.3
-        );
-    }
+ }else{
+  addBox(group,[0.60,0.58,0.53],[0,2.08,0],0x444444,0.6);
+  addBox(group,[0.40,0.24,0.06],[0,2.10,0.29],0x171717,0.7);
+  addBox(group,[0.43,0.07,0.06],[0,1.92,0.29],accent,0.3);
+ }
 }
 
-function createCharacter(index, skinColor) {
+function createCharacter(index,skinColor){
 
-    const group = new THREE.Group();
+ const group=new THREE.Group();
+ const outfit=randomItem(outfitColors);
+ const accent=randomItem(accentColors);
+ const helmet=randomItem(helmetTypes);
 
-    const outfit = randomItem(outfitColors);
-    const accent = randomItem(accentColors);
-    const helmet = randomItem(helmetTypes);
+ const dark=0x171717;
 
-    const dark = 0x171717;
-    const skin = skinColor;
+ addBox(group,[0.25,0.62,0.29],[-0.17,0.58,0],dark);
+ addBox(group,[0.25,0.62,0.29],[0.17,0.58,0],dark);
 
-    // Legs
-    addBox(group, [0.25, 0.62, 0.29],
-        [-0.17, 0.58, 0], dark);
+ addBox(group,[0.29,0.18,0.43],[-0.17,0.12,0.08],0x111111);
+ addBox(group,[0.29,0.18,0.43],[0.17,0.12,0.08],0x111111);
 
-    addBox(group, [0.25, 0.62, 0.29],
-        [0.17, 0.58, 0], dark);
+ addBox(group,[0.76,0.82,0.42],[0,1.32,0],outfit);
+ addBox(group,[0.12,0.58,0.035],[0,1.32,0.23],accent);
+ addBox(group,[0.32,0.08,0.04],[0,1.63,0.24],0x111111);
 
-    // Boots
-    addBox(group, [0.29, 0.18, 0.43],
-        [-0.17, 0.12, 0.08], 0x111111);
+ addBox(group,[0.23,0.67,0.25],[-0.49,1.34,0],outfit);
+ addBox(group,[0.23,0.67,0.25],[0.49,1.34,0],outfit);
 
-    addBox(group, [0.29, 0.18, 0.43],
-        [0.17, 0.12, 0.08], 0x111111);
+ addBox(group,[0.22,0.18,0.24],[-0.49,0.98,0],dark);
+ addBox(group,[0.22,0.18,0.24],[0.49,0.98,0],dark);
 
-    // Torso and jacket
-    addBox(group, [0.76, 0.82, 0.42],
-        [0, 1.32, 0], outfit);
+ addBox(group,[0.22,0.18,0.22],[0,1.82,0],skinColor);
+ addSphere(group,0.29,[0,2.08,0],skinColor);
 
-    // Jacket graphic
-    addBox(group, [0.12, 0.58, 0.035],
-        [0, 1.32, 0.23], accent);
+ createHelmet(group,helmet,accent);
 
-    addBox(group, [0.32, 0.08, 0.04],
-        [0, 1.63, 0.24], 0x111111);
+ addBox(group,[0.18,0.09,0.04],[-0.30,1.60,0.22],accent);
+ addBox(group,[0.18,0.09,0.04],[0.30,1.60,0.22],accent);
 
-    // Arms
-    addBox(group, [0.23, 0.67, 0.25],
-        [-0.49, 1.34, 0], outfit);
+ const positions=[
+  [0,3.4,Math.PI],
+  [0,-3.4,0],
+  [3.4,0,-Math.PI/2],
+  [-3.4,0,Math.PI/2]
+ ];
 
-    addBox(group, [0.23, 0.67, 0.25],
-        [0.49, 1.34, 0], outfit);
+ const [x,z,rotation]=positions[index];
 
-    // Gloves
-    addBox(group, [0.22, 0.18, 0.24],
-        [-0.49, 0.98, 0], dark);
+ group.position.set(x,0,z);
+ group.rotation.y=rotation;
 
-    addBox(group, [0.22, 0.18, 0.24],
-        [0.49, 0.98, 0], dark);
+ scene.add(group);
+ characters.push(group);
 
-    // Neck
-    addBox(group, [0.22, 0.18, 0.22],
-        [0, 1.82, 0], skin);
-
-    // Head
-    addSphere(group, 0.29, [0, 2.08, 0], skin);
-
-    // Face-covering helmet
-    createHelmet(group, helmet, accent);
-
-    // Shoulder markings
-    addBox(group, [0.18, 0.09, 0.04],
-        [-0.30, 1.60, 0.22], accent);
-
-    addBox(group, [0.18, 0.09, 0.04],
-        [0.30, 1.60, 0.22], accent);
-
-    // Seat positions
-    const positions = [
-        [0, 3.4, Math.PI],
-        [0, -3.4, 0],
-        [3.4, 0, -Math.PI / 2],
-        [-3.4, 0, Math.PI / 2]
-    ];
-
-    const [x, z, rotation] = positions[index];
-
-    group.position.set(x, 0, z);
-    group.rotation.y = rotation;
-
-    scene.add(group);
-
-    return group;
+ return group;
 }
 
-function makeGraffitiTexture() {
+function makeGraffitiTexture(){
 
-    const canvas = document.createElement("canvas");
-    canvas.width = 1024;
-    canvas.height = 512;
+ const canvas=document.createElement("canvas");
+ canvas.width=1024;
+ canvas.height=512;
 
-    const ctx = canvas.getContext("2d");
+ const ctx=canvas.getContext("2d");
 
-    ctx.fillStyle = "#292727";
-    ctx.fillRect(0, 0, 1024, 512);
+ ctx.fillStyle="#292727";
+ ctx.fillRect(0,0,1024,512);
 
-    const colors = [
-        "#e33d27",
-        "#e9c52d",
-        "#ed8129",
-        "#2778c6"
-    ];
+ const colors=["#e33d27","#e9c52d","#ed8129","#2778c6"];
 
-    for (let i = 0; i < 100; i++) {
+ for(let i=0;i<100;i++){
+  ctx.strokeStyle=randomItem(colors);
+  ctx.lineWidth=4+Math.random()*12;
+  ctx.beginPath();
 
-        ctx.strokeStyle = randomItem(colors);
-        ctx.lineWidth = 4 + Math.random() * 12;
+  const x=Math.random()*1024;
+  const y=Math.random()*512;
 
-        ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.lineTo(
+   x+(Math.random()-0.5)*250,
+   y+(Math.random()-0.5)*180
+  );
 
-        const x = Math.random() * 1024;
-        const y = Math.random() * 512;
+  ctx.stroke();
+ }
 
-        ctx.moveTo(x, y);
-        ctx.lineTo(
-            x + (Math.random() - 0.5) * 250,
-            y + (Math.random() - 0.5) * 180
-        );
+ for(let i=0;i<24;i++){
+  ctx.save();
 
-        ctx.stroke();
-    }
+  ctx.translate(Math.random()*1024,Math.random()*512);
+  ctx.rotate((Math.random()-0.5)*1.1);
 
-    for (let i = 0; i < 24; i++) {
+  ctx.fillStyle=randomItem(colors);
+  ctx.font="bold 38px Arial";
+  ctx.fillText(
+   randomItem(["SR","VOID","CHAOS","404","NO RULES"]),
+   0,0
+  );
 
-        ctx.save();
+  ctx.restore();
+ }
 
-        ctx.translate(
-            Math.random() * 1024,
-            Math.random() * 512
-        );
-
-        ctx.rotate((Math.random() - 0.5) * 1.1);
-
-        ctx.fillStyle = randomItem(colors);
-        ctx.font = "bold 38px Arial";
-
-        ctx.fillText(
-            randomItem(["SR", "VOID", "CHAOS", "404", "NO RULES"]),
-            0, 0
-        );
-
-        ctx.restore();
-    }
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-
-    return texture;
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ return texture;
 }
 
-function addChair(x, z, rotation) {
+function addChair(x,z,rotation){
 
-    const group = new THREE.Group();
+ const group=new THREE.Group();
+ group.position.set(x,0,z);
+ group.rotation.y=rotation;
 
-    group.position.set(x, 0, z);
-    group.rotation.y = rotation;
+ const metal=mat(0x333333,0.7,0.5);
 
-    const metal = material(0x333333, 0.7, 0.5);
+ const seat=new THREE.Mesh(
+  new THREE.BoxGeometry(1.05,0.14,1.05),metal
+ );
 
-    const seat = new THREE.Mesh(
-        new THREE.BoxGeometry(1.05, 0.14, 1.05),
-        metal
-    );
+ seat.position.y=0.65;
+ group.add(seat);
 
-    seat.position.y = 0.65;
-    group.add(seat);
+ const back=new THREE.Mesh(
+  new THREE.BoxGeometry(1.05,1.1,0.14),metal
+ );
 
-    const back = new THREE.Mesh(
-        new THREE.BoxGeometry(1.05, 1.1, 0.14),
-        metal
-    );
+ back.position.set(0,1.2,-0.45);
+ group.add(back);
 
-    back.position.set(0, 1.2, -0.45);
-    group.add(back);
-
-    scene.add(group);
+ scene.add(group);
 }
 
-function addTable() {
+function addTable(){
 
-    const top = new THREE.Mesh(
-        new THREE.BoxGeometry(4.2, 0.25, 4.2),
-        material(0x343434, 0.55, 0.55)
-    );
+ const top=new THREE.Mesh(
+  new THREE.BoxGeometry(4.2,0.25,4.2),
+  mat(0x343434,0.55,0.55)
+ );
 
-    top.position.y = 1.15;
-    scene.add(top);
+ top.position.y=1.15;
+ scene.add(top);
 
-    const leg = new THREE.Mesh(
-        new THREE.BoxGeometry(1.2, 1.1, 1.2),
-        material(0x171717)
-    );
+ const leg=new THREE.Mesh(
+  new THREE.BoxGeometry(1.2,1.1,1.2),
+  mat(0x171717)
+ );
 
-    leg.position.y = 0.55;
-    scene.add(leg);
+ leg.position.y=0.55;
+ scene.add(leg);
 
-    const stripe = new THREE.Mesh(
-        new THREE.BoxGeometry(2.4, 0.025, 0.08),
-        material(0xe94a24, 0.2)
-    );
+ const stripe=new THREE.Mesh(
+  new THREE.BoxGeometry(2.4,0.025,0.08),
+  mat(0xe94a24,0.2)
+ );
 
-    stripe.position.set(0, 1.29, 0);
-    scene.add(stripe);
+ stripe.position.set(0,1.29,0);
+ scene.add(stripe);
 }
 
-function addWall(width, height, position, rotation) {
+function addWall(width,height,position,rotation){
 
-    const wall = new THREE.Mesh(
-        new THREE.PlaneGeometry(width, height),
-        new THREE.MeshStandardMaterial({
-            map: makeGraffitiTexture(),
-            roughness: 1
-        })
-    );
+ const wall=new THREE.Mesh(
+  new THREE.PlaneGeometry(width,height),
+  new THREE.MeshStandardMaterial({
+   map:makeGraffitiTexture(),
+   roughness:1,
+   side:THREE.DoubleSide
+  })
+ );
 
-    wall.position.set(...position);
-    wall.rotation.y = rotation;
-
-    scene.add(wall);
+ wall.position.set(...position);
+ wall.rotation.y=rotation;
+ scene.add(wall);
 }
 
-function buildArena() {
+function buildArena(){
 
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x090909);
-    scene.fog = new THREE.Fog(0x090909, 12, 35);
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x090909);
+ scene.fog=new THREE.Fog(0x090909,12,35);
 
-    camera = new THREE.PerspectiveCamera(
-        65,
-        window.innerWidth / window.innerHeight,
-        0.1,
-        100
-    );
+ camera=new THREE.PerspectiveCamera(
+  65,window.innerWidth/window.innerHeight,0.1,100
+ );
 
-    camera.position.set(0, 3.4, 8.5);
-    camera.lookAt(0, 1.1, 0);
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+ renderer.setSize(window.innerWidth,window.innerHeight);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
 
-    renderer = new THREE.WebGLRenderer({
-        antialias: true
-    });
+ mount.replaceChildren(renderer.domElement);
 
-    renderer.setPixelRatio(
-        Math.min(window.devicePixelRatio, 2)
-    );
+ scene.add(new THREE.AmbientLight(0xffffff,0.65));
 
-    renderer.setSize(
-        window.innerWidth,
-        window.innerHeight
-    );
+ const light=new THREE.PointLight(0xff7840,45,18);
+ light.position.set(0,7,0);
+ scene.add(light);
 
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
+ const floor=new THREE.Mesh(
+  new THREE.PlaneGeometry(24,24),
+  mat(0x242424)
+ );
 
-    mount.replaceChildren(renderer.domElement);
+ floor.rotation.x=-Math.PI/2;
+ scene.add(floor);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+ addWall(16,7,[0,3.5,-8],0);
+ addWall(16,7,[0,3.5,8],Math.PI);
+ addWall(16,7,[-8,3.5,0],Math.PI/2);
+ addWall(16,7,[8,3.5,0],-Math.PI/2);
 
-    const light = new THREE.PointLight(0xff7840, 45, 18);
-    light.position.set(0, 7, 0);
-    scene.add(light);
+ addTable();
 
-    const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(24, 24),
-        material(0x242424)
-    );
+ addChair(0,3.4,Math.PI);
+ addChair(0,-3.4,0);
+ addChair(3.4,0,-Math.PI/2);
+ addChair(-3.4,0,Math.PI/2);
 
-    floor.rotation.x = -Math.PI / 2;
-    scene.add(floor);
+ const assignedSkins=shuffled(skinTones);
 
-    addWall(16, 7, [0, 3.5, -8], 0);
-    addWall(16, 7, [0, 3.5, 8], Math.PI);
-    addWall(16, 7, [-8, 3.5, 0], Math.PI / 2);
-    addWall(16, 7, [8, 3.5, 0], -Math.PI / 2);
+ for(let i=0;i<4;i++){
+  createCharacter(i,assignedSkins[i]);
+ }
 
-    addTable();
+ const ceiling=new THREE.Mesh(
+  new THREE.PlaneGeometry(20,20),
+  mat(0x171717)
+ );
 
-    addChair(0, 3.4, Math.PI);
-    addChair(0, -3.4, 0);
-    addChair(3.4, 0, -Math.PI / 2);
-    addChair(-3.4, 0, Math.PI / 2);
-
-    // One of each skin tone, randomly assigned.
-    const assignedSkins = shuffled(skinTones);
-
-    for (let i = 0; i < 4; i++) {
-        createCharacter(i, assignedSkins[i]);
-    }
-
-    const ceiling = new THREE.Mesh(
-        new THREE.PlaneGeometry(20, 20),
-        material(0x171717)
-    );
-
-    ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.y = 7;
-    scene.add(ceiling);
+ ceiling.rotation.x=Math.PI/2;
+ ceiling.position.y=7;
+ scene.add(ceiling);
 }
 
-function animate() {
+/* Four fixed camera positions, one for each chair. */
+function setFirstPersonView(){
 
-    if (!arena || arena.style.display === "none") {
-        animationId = null;
-        return;
-    }
+ spectatorMode=false;
 
-    animationId = requestAnimationFrame(animate);
-    renderer.render(scene, camera);
+ const views=[
+  {position:[0,2.25,2.55],target:[0,1.2,0]},
+  {position:[0,2.25,-2.55],target:[0,1.2,0]},
+  {position:[2.55,2.25,0],target:[0,1.2,0]},
+  {position:[-2.55,2.25,0],target:[0,1.2,0]}
+ ];
+
+ const view=views[currentSeat]||views[0];
+
+ camera.position.set(...view.position);
+ camera.lookAt(...view.target);
+
+ arenaTitle.textContent="S.R. ARENA // FIRST-PERSON";
+ arenaHint.textContent=
+  "PLAYER VIEW // SEAT "+(currentSeat+1)+" // CAMERA LOCKED";
+
+ spectatorButton.textContent="TEST SPECTATOR VIEW";
 }
 
-function resizeArena() {
+/* Preview camera for eliminated-player spectator mode. */
+function setSpectatorView(){
 
-    if (!renderer || !camera) return;
+ spectatorMode=true;
 
-    camera.aspect =
-        window.innerWidth / window.innerHeight;
+ camera.position.set(0,6.25,5.5);
+ camera.lookAt(0,0,0);
 
-    camera.updateProjectionMatrix();
+ arenaTitle.textContent="S.R. ARENA // SPECTATOR";
+ arenaHint.textContent=
+  "SPECTATOR PREVIEW // OVERHEAD CAMERA";
 
-    renderer.setSize(
-        window.innerWidth,
-        window.innerHeight
-    );
+ spectatorButton.textContent="RETURN TO PLAYER VIEW";
 }
 
-function openArena() {
+function animate(){
 
-    arena.style.display = "block";
+ if(arena.style.display==="none"){
+  animationId=null;
+  return;
+ }
 
-    if (!renderer) {
-        buildArena();
-    }
-
-    resizeArena();
-
-    if (animationId === null) {
-        animate();
-    }
+ animationId=requestAnimationFrame(animate);
+ renderer.render(scene,camera);
 }
 
-function closeArena() {
+function resizeArena(){
 
-    arena.style.display = "none";
+ if(!renderer||!camera)return;
 
-    if (animationId !== null) {
-        cancelAnimationFrame(animationId);
-        animationId = null;
-    }
+ camera.aspect=window.innerWidth/window.innerHeight;
+ camera.updateProjectionMatrix();
+
+ renderer.setSize(window.innerWidth,window.innerHeight);
 }
 
-enterButton.addEventListener("click", openArena);
-exitButton.addEventListener("click", closeArena);
+async function openArena(){
 
-window.addEventListener("resize", resizeArena);
+ arena.style.display="block";
+ enterButton.disabled=true;
+ setStatus("ENTERING ARENA...");
+
+ try{
+  const context=await window.SR_GET_PLAYER_CONTEXT();
+
+  currentSeat=context.seatIndex;
+
+  if(!renderer){
+   buildArena();
+  }
+
+  setFirstPersonView();
+  resizeArena();
+
+  if(animationId===null){
+   animate();
+  }
+
+  setStatus(
+   "ARENA READY // YOUR SEAT: "+(currentSeat+1)
+  );
+
+ }catch(e){
+  arena.style.display="none";
+  setStatus("ARENA ERROR: "+e.message);
+  alert("Could not enter the arena: "+e.message);
+
+ }finally{
+  enterButton.disabled=false;
+ }
+}
+
+function closeArena(){
+
+ arena.style.display="none";
+
+ if(animationId!==null){
+  cancelAnimationFrame(animationId);
+  animationId=null;
+ }
+
+}
+
+function toggleSpectator(){
+
+ if(!renderer)return;
+
+ if(spectatorMode){
+  setFirstPersonView();
+ }else{
+  setSpectatorView();
+ }
+}
+
+enterButton.addEventListener("click",openArena);
+exitButton.addEventListener("click",closeArena);
+spectatorButton.addEventListener("click",toggleSpectator);
+
+window.addEventListener("resize",resizeArena);
 
 </script>
-
 
 </body>
 </html>
