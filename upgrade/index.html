@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>S.R. 3D MULTIPLAYER</title>
+<title>S.R. MULTIPLAYER</title>
 
 <style>
 * {
@@ -14,73 +14,221 @@
 body {
     margin: 0;
     min-height: 100vh;
-    background: #111;
+    background:
+        radial-gradient(circle at 15% 20%, #70241455, transparent 35%),
+        radial-gradient(circle at 85% 75%, #173c6655, transparent 35%),
+        #101010;
     color: #eee;
     font-family: Arial, sans-serif;
+    overflow-x: hidden;
+}
+
+.graffiti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    opacity: .25;
+    background:
+        repeating-linear-gradient(
+            125deg,
+            transparent 0 80px,
+            #e94a24 81px 85px,
+            transparent 86px 160px
+        );
 }
 
 header {
-    padding: 24px;
+    padding: 35px 15px 25px;
     text-align: center;
-    border-bottom: 2px solid #e44b22;
+    border-bottom: 3px solid #e94a24;
+    background: #090909dd;
 }
 
-h1 {
-    margin: 0;
-    color: #ff542e;
-    letter-spacing: 3px;
+.logo {
+    font-size: clamp(42px, 9vw, 76px);
+    font-weight: 1000;
+    letter-spacing: 7px;
+    color: #f04b25;
+    text-shadow: 4px 4px #542014;
+}
+
+.subtitle {
+    color: #aaa;
+    letter-spacing: 5px;
+    font-size: 12px;
 }
 
 main {
-    width: min(600px, 92%);
-    margin: 40px auto;
-    padding: 24px;
-    background: #202020;
-    border: 1px solid #555;
-    border-radius: 10px;
+    width: min(650px, 92%);
+    margin: 35px auto;
 }
 
-.status {
-    padding: 14px;
-    margin-top: 20px;
-    background: #151515;
-    border-left: 4px solid #777;
-    overflow-wrap: anywhere;
+.panel {
+    background: linear-gradient(145deg, #252525, #151515);
+    border: 1px solid #484848;
+    border-left: 5px solid #e94a24;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 30px #0009;
+}
+
+h2 {
+    margin-top: 0;
+    letter-spacing: 2px;
+    font-size: 19px;
+}
+
+.description {
+    color: #999;
+    font-size: 13px;
 }
 
 button {
-    padding: 12px 20px;
-    background: #e44b22;
-    color: white;
+    width: 100%;
+    padding: 17px;
+    margin-top: 12px;
     border: 0;
-    border-radius: 5px;
-    font-weight: bold;
+    background: #e94a24;
+    color: white;
+    font-weight: 900;
+    font-size: 15px;
+    letter-spacing: 2px;
     cursor: pointer;
 }
 
-button:active {
-    background: #a92d12;
+button:disabled {
+    background: #555;
+    color: #aaa;
+    cursor: not-allowed;
 }
+
+input {
+    width: 100%;
+    padding: 16px;
+    margin-top: 12px;
+    background: #090909;
+    color: white;
+    border: 1px solid #555;
+    font-size: 17px;
+    letter-spacing: 4px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #e94a24;
+}
+
+.status {
+    padding: 15px;
+    background: #080808;
+    border: 1px solid #333;
+    color: #f0a04b;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.capacity {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #aaa;
+    font-size: 13px;
+}
+
+.capacity strong {
+    color: #f04b25;
+    font-size: 20px;
+}
+
+.colors {
+    display: flex;
+    gap: 7px;
+    margin: 20px 0;
+}
+
+.colors span {
+    height: 6px;
+    flex: 1;
+}
+
+.red { background: #e63d25; }
+.yellow { background: #f0c52c; }
+.orange { background: #f18a27; }
+.blue { background: #2676c7; }
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #555;
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
 </style>
 </head>
 
 <body>
 
+<div class="graffiti"></div>
+
 <header>
-    <h1>S.R. MULTIPLAYER</h1>
-    <p>ONLINE ARENA SYSTEM</p>
+    <div class="logo">S.R.</div>
+    <div class="subtitle">MULTIPLAYER ARENA</div>
 </header>
 
 <main>
-    <h2>CONNECTION TEST</h2>
-    <p>Welcome to S.R. Multiplayer.</p>
 
-    <button id="testConnection">TEST CONNECTION</button>
-
-    <div class="status" id="connectionStatus">
-        SYSTEM: WAITING
+    <div class="colors">
+        <span class="red"></span>
+        <span class="yellow"></span>
+        <span class="orange"></span>
+        <span class="blue"></span>
     </div>
+
+    <section class="panel">
+        <h2>CREATE ROOM</h2>
+        <p class="description">
+            Create a new multiplayer room and invite your friends.
+        </p>
+        <button disabled>CREATE ROOM — PART 3</button>
+    </section>
+
+    <section class="panel">
+        <h2>JOIN ROOM</h2>
+        <p class="description">
+            Enter a room code to join an existing match.
+        </p>
+        <input
+            id="roomCode"
+            type="text"
+            maxlength="8"
+            placeholder="ROOM CODE"
+            autocomplete="off"
+        >
+        <button disabled>JOIN ROOM — PART 3</button>
+    </section>
+
+    <section class="panel">
+        <h2>ROOM CAPACITY</h2>
+        <div class="capacity">
+            <span>MAXIMUM PLAYERS</span>
+            <strong>04</strong>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>SYSTEM STATUS</h2>
+        <div class="status" id="connectionStatus">
+            SYSTEM: CONNECTING...
+        </div>
+    </section>
+
 </main>
+
+<footer>
+    S.R. PROJECT // MULTIPLAYER DEVELOPMENT
+</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -88,23 +236,26 @@ button:active {
 const SUPABASE_URL =
     "https://cfgduyxvyrcpgtpndvks.supabase.co";
 
-// Paste your existing PUBLIC publishable key below.
-// Never use or paste a secret/service_role key here.
-const SUPABASE_KEY = "sb_publishable_FtGRD3__0y6LPr6sShiilQ_VZ7QFlVG";
+// Paste your existing PUBLIC publishable key here.
+const SUPABASE_KEY =
+    "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
 
-const statusBox = document.getElementById("connectionStatus");
+const statusBox =
+    document.getElementById("connectionStatus");
 
 let supabaseClient = null;
 
 function connect() {
     if (!window.supabase) {
-        statusBox.textContent = "ERROR: Supabase library failed to load.";
-        return false;
+        statusBox.textContent =
+            "ERROR: SUPABASE LIBRARY NOT LOADED";
+        return;
     }
 
     if (SUPABASE_KEY === "PASTE_YOUR_PUBLISHABLE_KEY_HERE") {
-        statusBox.textContent = "ERROR: Add your publishable key in the code.";
-        return false;
+        statusBox.textContent =
+            "ERROR: PUBLISHABLE KEY NOT CONFIGURED";
+        return;
     }
 
     try {
@@ -113,36 +264,14 @@ function connect() {
             SUPABASE_KEY
         );
 
-        statusBox.textContent = "CLIENT INITIALIZED. CHECKING CONNECTION...";
-        return true;
-    } catch (error) {
-        statusBox.textContent = "ERROR: " + error.message;
-        return false;
-    }
-}
+        statusBox.textContent =
+            "SUPABASE CLIENT INITIALIZED";
 
-async function testConnection() {
-    if (!supabaseClient && !connect()) return;
-
-    statusBox.textContent = "CONNECTING...";
-
-    try {
-        const { error } = await supabaseClient
-            .from("sr_rooms")
-            .select("id")
-            .limit(1);
-
-        if (error) throw error;
-
-        statusBox.textContent = "CONNECTION SUCCESSFUL!";
     } catch (error) {
         statusBox.textContent =
-            "CONNECTION ERROR: " + error.message;
+            "ERROR: " + error.message;
     }
 }
-
-document.getElementById("testConnection")
-    .addEventListener("click", testConnection);
 
 connect();
 </script>
