@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S.R. — Online Lobby</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:#090b0e;
+  --panel:#12171c;
+  --line:#34414b;
+  --text:#e8edf0;
+  --muted:#91a0aa;
+  --red:#c63b36;
+  --green:#79c69a;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  min-height:100vh;
+  background:radial-gradient(ellipse at 50% 0%,#202a31 0%,#090b0e 58%);
+  color:var(--text);
+  font-family:Arial,Helvetica,sans-serif;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+}
+main { width:min(680px,100%); }
+header { text-align:center; margin-bottom:26px; }
+.kicker { color:#9aa8b1; letter-spacing:5px; font-size:11px; }
+h1 {
+  font-size:clamp(42px,10vw,68px);
+  letter-spacing:7px;
+  margin:8px 0 4px;
+  font-weight:900;
+}
+h1 span { color:var(--red); }
+.subtitle { color:var(--muted); letter-spacing:3px; font-size:12px; }
+.panel {
+  background:linear-gradient(145deg,#171e24,#0e1216);
+  border:1px solid var(--line);
+  padding:24px;
+  border-radius:8px;
+  box-shadow:0 20px 70px #0009;
+  margin:14px 0;
+}
+h2 { font-size:14px; letter-spacing:3px; margin:0 0 18px; }
+label {
+  display:block;
+  font-size:11px;
+  letter-spacing:2px;
+  color:var(--muted);
+  margin:13px 0 7px;
+}
+input {
+  width:100%;
+  background:#080b0e;
+  border:1px solid #394650;
+  color:white;
+  padding:14px;
+  font-size:16px;
+  border-radius:4px;
+  outline:none;
+}
+input:focus { border-color:#a5b6c0; }
+.actions {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-top:16px;
+}
+button {
+  border:1px solid #64737d;
+  background:#202a31;
+  color:white;
+  padding:14px 12px;
+  font-weight:800;
+  letter-spacing:1.5px;
+  cursor:pointer;
+  border-radius:4px;
+}
+button.primary { background:var(--red); border-color:var(--red); }
+button:disabled { opacity:.45; cursor:not-allowed; }
+.status {
+  min-height:22px;
+  color:var(--muted);
+  font-size:13px;
+  margin-top:14px;
+  line-height:1.5;
+}
+.room-code {
+  font-size:34px;
+  letter-spacing:8px;
+  font-weight:900;
+  text-align:center;
+  padding:14px;
+  color:#fff;
+  background:#080b0e;
+  border:1px dashed #687984;
+  margin:12px 0;
+}
+.players { display:grid; gap:8px; }
+.player {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  background:#0a0e12;
+  border:1px solid #27343d;
+  padding:12px 14px;
+  font-size:14px;
+}
+.player small { color:var(--muted); letter-spacing:1px; }
+.dot {
+  display:inline-block;
+  width:8px;
+  height:8px;
+  background:var(--green);
+  border-radius:50%;
+  margin-right:9px;
+}
+.note {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+  text-align:center;
+  margin:18px 8px;
+}
+.hidden { display:none!important; }
+@media(max-width:480px) {
+  .panel { padding:18px; }
+  .actions { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">SURVIVE • ADAPT • OUTLAST</div>
+  <h1>S.R.<span>_</span></h1>
+  <div class="subtitle">ONLINE MULTIPLAYER LOBBY</div>
+</header>
+
+<section class="panel" id="entryPanel">
+  <h2>PLAYER CONNECTION</h2>
+
+  <label for="playerName">PLAYER NAME</label>
+  <input id="playerName" maxlength="18"
+         placeholder="Enter your name"
+         autocomplete="nickname">
+
+  <div class="actions">
+    <button class="primary" id="createBtn">CREATE ROOM</button>
+    <button id="showJoinBtn">JOIN ROOM</button>
+  </div>
+
+  <div id="joinArea" class="hidden">
+    <label for="roomCodeInput">ROOM CODE</label>
+    <input id="roomCodeInput" maxlength="8"
+           placeholder="Enter room code"
+           autocapitalize="characters">
+    <button id="joinBtn" style="width:100%;margin-top:10px">
+      JOIN
+    </button>
+  </div>
+
+  <div class="status" id="status">
+    Connecting to S.R. network...
+  </div>
+</section>
+
+<section class="panel hidden" id="roomPanel">
+  <h2>ROOM ESTABLISHED</h2>
+
+  <div class="room-code" id="roomCodeDisplay">--------</div>
+
+  <div style="text-align:center;color:var(--muted);font-size:11px;letter-spacing:2px">
+    SHARE THIS CODE WITH YOUR TEAM
+  </div>
+
+  <h2 style="margin-top:24px">
+    PLAYERS <span id="playerCount">0/4</span>
+  </h2>
+
+  <div class="players" id="playersList"></div>
+
+  <div class="status" id="roomStatus">
+    Waiting for players...
+  </div>
+
+  <button id="startBtn" disabled style="width:100%;margin-top:12px">
+    START MATCH — COMING NEXT UPDATE
+  </button>
+
+  <button id="leaveBtn" style="width:100%;margin-top:9px">
+    LEAVE ROOM
+  </button>
+</section>
+
+<div class="note">
+  S.R. ONLINE SYSTEM // MAXIMUM 4 PLAYERS
+  <br>
+  Keep your room code private. Match gameplay synchronization is the next development step.
+</div>
+</main>
+<script>
+const SUPABASE_URL = "https://klgwvexdtakvyazhjlbc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_qO6rQ5l0om0wa2v5nZEHFg_fs-oQ55S";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+let currentRoomId = null;
+let currentRoomCode = null;
+let currentPlayerName = "";
+let roomChannel = null;
+let refreshTimer = null;
+
+function setStatus(message) {
+  $("status").textContent = message;
+}
+
+function cleanName(value) {
+  return value.trim().replace(/[<>]/g, "").slice(0, 18);
+}
+
+async function ensureSignedIn() {
+  const { data: { session }, error: sessionError } =
+    await db.auth.getSession();
+
+  if (sessionError) throw sessionError;
+  if (session) return session.user;
+
+  const { data, error } = await db.auth.signInAnonymously();
+
+  if (error) throw error;
+  return data.user;
+}
+
+async function createRoom() {
+  try {
+    $("createBtn").disabled = true;
+
+    currentPlayerName =
+      cleanName($("playerName").value) || "Player";
+
+    await ensureSignedIn();
+    setStatus("Creating room...");
+
+    const { data, error } = await db.rpc(
+      "sr_create_room",
+      { p_player_name: currentPlayerName }
+    );
+
+    if (error) throw error;
+
+    const room = Array.isArray(data) ? data[0] : data;
+
+    if (!room || !room.room_id || !room.room_code) {
+      throw new Error("The room response was incomplete.");
+    }
+
+    await enterRoom(room.room_id, room.room_code);
+
+  } catch (error) {
+    setStatus(error.message || "Could not create room.");
+  } finally {
+    $("createBtn").disabled = false;
+  }
+}
+
+async function joinRoom() {
+  try {
+    $("joinBtn").disabled = true;
+
+    currentPlayerName =
+      cleanName($("playerName").value) || "Player";
+
+    const code = $("roomCodeInput").value.trim().toUpperCase();
+
+    if (!code) throw new Error("Enter a room code first.");
+
+    await ensureSignedIn();
+    setStatus("Joining room...");
+
+    const { data, error } = await db.rpc(
+      "sr_join_room",
+      {
+        p_room_code: code,
+        p_player_name: currentPlayerName
+      }
+    );
+
+    if (error) throw error;
+    if (!data) throw new Error("The room could not be found.");
+
+    currentRoomId = data;
+    currentRoomCode = code;
+
+    await enterRoom(currentRoomId, currentRoomCode);
+
+  } catch (error) {
+    setStatus(error.message || "Could not join room.");
+  } finally {
+    $("joinBtn").disabled = false;
+  }
+}
+
+async function enterRoom(roomId, roomCode) {
+  currentRoomId = roomId;
+  currentRoomCode = roomCode;
+
+  localStorage.setItem("sr_room_id", roomId);
+  localStorage.setItem("sr_room_code", roomCode);
+
+  $("entryPanel").classList.add("hidden");
+  $("roomPanel").classList.remove("hidden");
+
+  $("roomCodeDisplay").textContent = roomCode;
+
+  await refreshPlayers();
+  subscribeToRoom();
+
+  $("roomStatus").textContent =
+    "Connected. Waiting for players...";
+}
+
+async function refreshPlayers() {
+  if (!currentRoomId) return;
+
+  const { data, error } = await db
+    .from("sr_room_players")
+    .select("player_name,created_at")
+    .eq("room_id", currentRoomId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    $("roomStatus").textContent = error.message;
+    return;
+  }
+
+  const players = data || [];
+
+  $("playerCount").textContent = players.length + "/4";
+  $("playersList").innerHTML = "";
+
+  players.forEach((player, index) => {
+    const row = document.createElement("div");
+    row.className = "player";
+
+    const name = document.createElement("span");
+    const dot = document.createElement("i");
+
+    dot.className = "dot";
+
+    name.appendChild(dot);
+    name.appendChild(
+      document.createTextNode(player.player_name || "Player")
+    );
+
+    const seat = document.createElement("small");
+    seat.textContent = "PLAYER " + (index + 1);
+
+    row.append(name, seat);
+    $("playersList").appendChild(row);
+  });
+
+  $("roomStatus").textContent =
+    players.length >= 4
+      ? "Room full. Ready for the next update."
+      : "Waiting for players... " +
+        players.length + " of 4 connected.";
+}
+
+function subscribeToRoom() {
+  if (roomChannel) {
+    db.removeChannel(roomChannel);
+  }
+
+  roomChannel = db
+    .channel("sr-room-" + currentRoomId)
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "sr_room_players",
+        filter: "room_id=eq." + currentRoomId
+      },
+      refreshPlayers
+    )
+    .subscribe();
+
+  if (refreshTimer) clearInterval(refreshTimer);
+
+  refreshTimer = setInterval(refreshPlayers, 5000);
+}
+
+async function leaveRoom() {
+  if (roomChannel) {
+    await db.removeChannel(roomChannel);
+    roomChannel = null;
+  }
+
+  if (refreshTimer) {
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+
+  currentRoomId = null;
+  currentRoomCode = null;
+
+  localStorage.removeItem("sr_room_id");
+  localStorage.removeItem("sr_room_code");
+
+  $("roomPanel").classList.add("hidden");
+  $("entryPanel").classList.remove("hidden");
+
+  setStatus("You left the room.");
+}
+
+$("createBtn").addEventListener("click", createRoom);
+
+$("showJoinBtn").addEventListener("click", () => {
+  $("joinArea").classList.toggle("hidden");
+});
+
+$("joinBtn").addEventListener("click", joinRoom);
+$("leaveBtn").addEventListener("click", leaveRoom);
+
+$("roomCodeInput").addEventListener("input", event => {
+  event.target.value = event.target.value.toUpperCase();
+});
+
+(async function init() {
+  try {
+    await ensureSignedIn();
+
+    const savedId = localStorage.getItem("sr_room_id");
+    const savedCode = localStorage.getItem("sr_room_code");
+
+    if (savedId && savedCode) {
+      await enterRoom(savedId, savedCode);
+    } else {
+      setStatus("Connected. Create a room or join with a code.");
+    }
+
+  } catch (error) {
+    setStatus(
+      "Connection error: " +
+      (error.message || "Please refresh the page.")
+    );
+  }
+})();
+</script>
+</body>
+</html>
