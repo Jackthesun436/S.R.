@@ -4,597 +4,148 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>S.R. | Lobby 2.0</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<title>S.R. 3D MULTIPLAYER</title>
 
 <style>
-
-#arena {
-
-  display: none;
-
-  position: fixed;
-
-  inset: 0;
-
-  z-index: 9999;
-
-  background: #050505;
-
+* {
+    box-sizing: border-box;
 }
-
-<style>
-:root {
-  --orange: #ff572d;
-  --yellow: #ffd52e;
-  --blue: #258cff;
-  --red: #ef3038;
-  --panel: #111318;
-  --text: #f4f4f4;
-}
-
-* { box-sizing: border-box; }
 
 body {
-  margin: 0;
-  min-height: 100vh;
-  padding: 25px 14px;
-  display: grid;
-  place-items: center;
-  color: var(--text);
-  font-family: Arial, sans-serif;
-  background-color: #171719;
-  background-image:
-    radial-gradient(ellipse at 8% 12%, #ef3038 0 5%, transparent 24%),
-    radial-gradient(ellipse at 90% 16%, #ffd52e 0 5%, transparent 23%),
-    radial-gradient(ellipse at 12% 88%, #258cff 0 6%, transparent 25%),
-    radial-gradient(ellipse at 88% 90%, #ff572d 0 7%, transparent 25%),
-    repeating-linear-gradient(135deg,
-      transparent 0 35px,
-      #ffffff08 36px 38px);
-  background-attachment: fixed;
+    margin: 0;
+    min-height: 100vh;
+    background: #111;
+    color: #eee;
+    font-family: Arial, sans-serif;
 }
 
-.panel {
-  width: min(100%, 500px);
-  padding: 25px;
-  background: #111318f2;
-  border: 2px solid #ffffff28;
-  border-radius: 12px;
-  box-shadow: 0 18px 65px #000b;
-  position: relative;
-  overflow: hidden;
-}
-
-.panel::before {
-  content: "";
-  position: absolute;
-  height: 7px;
-  top: 0;
-  left: 0;
-  right: 0;
-  background: linear-gradient(90deg,
-    var(--red), var(--yellow), var(--blue), var(--orange));
+header {
+    padding: 24px;
+    text-align: center;
+    border-bottom: 2px solid #e44b22;
 }
 
 h1 {
-  margin: 8px 0 0;
-  font-size: 58px;
-  font-weight: 1000;
-  letter-spacing: 9px;
-  text-align: center;
-  text-shadow: 4px 4px 0 var(--orange);
+    margin: 0;
+    color: #ff542e;
+    letter-spacing: 3px;
 }
 
-.subtitle {
-  text-align: center;
-  color: var(--yellow);
-  letter-spacing: 5px;
-  font-size: 11px;
-  font-weight: bold;
-  margin: 5px 0 22px;
+main {
+    width: min(600px, 92%);
+    margin: 40px auto;
+    padding: 24px;
+    background: #202020;
+    border: 1px solid #555;
+    border-radius: 10px;
 }
 
-.graffiti {
-  border: 1px solid #ffffff35;
-  border-radius: 8px;
-  padding: 14px 8px;
-  margin-bottom: 22px;
-  text-align: center;
-  font-size: 15px;
-  font-weight: 1000;
-  letter-spacing: 4px;
-  color: white;
-  background:
-    linear-gradient(110deg,
-      #ef3038 0 24%,
-      #ffd52e 24% 49%,
-      #258cff 49% 74%,
-      #ff572d 74%);
-  text-shadow: 2px 2px 3px #000;
+.status {
+    padding: 14px;
+    margin-top: 20px;
+    background: #151515;
+    border-left: 4px solid #777;
+    overflow-wrap: anywhere;
 }
-
-label {
-  display: block;
-  margin: 20px 0 8px;
-  color: #c4c8d0;
-  font-size: 11px;
-  font-weight: bold;
-  letter-spacing: 2px;
-}
-
-input {
-  width: 100%;
-  padding: 14px;
-  border-radius: 5px;
-  border: 1px solid #454a55;
-  background: #080a0e;
-  color: white;
-  font-size: 16px;
-  outline: none;
-}
-
-input:focus { border-color: var(--yellow); }
 
 button {
-  width: 100%;
-  padding: 15px;
-  margin-top: 12px;
-  border: 0;
-  border-radius: 5px;
-  background: linear-gradient(110deg, #ff482d, #ff7831);
-  color: white;
-  font-size: 14px;
-  font-weight: 1000;
-  letter-spacing: 2px;
-  cursor: pointer;
-  transition: transform .15s, filter .15s;
+    padding: 12px 20px;
+    background: #e44b22;
+    color: white;
+    border: 0;
+    border-radius: 5px;
+    font-weight: bold;
+    cursor: pointer;
 }
 
-button:hover {
-  filter: brightness(1.15);
-  transform: translateY(-2px);
-}
-
-button:disabled {
-  opacity: .45;
-  cursor: wait;
-  transform: none;
-}
-
-.secondary {
-  background: #303844;
-  border: 1px solid #596473;
-}
-
-#status {
-  min-height: 36px;
-  margin-top: 20px;
-  padding: 10px;
-  border: 1px solid #ffffff20;
-  border-radius: 5px;
-  background: #080a0e;
-  color: #b8c4ce;
-  text-align: center;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-#room {
-  display: none;
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid #414752;
-}
-
-.room-heading {
-  color: var(--yellow);
-  letter-spacing: 2px;
-}
-
-#roomCodeDisplay {
-  color: white;
-  letter-spacing: 4px;
-}
-
-.player-box {
-  margin-top: 15px;
-  padding: 14px;
-  background: #080a0e;
-  border: 1px solid #414752;
-  border-radius: 6px;
-}
-
-.player-title {
-  color: var(--blue);
-  font-size: 11px;
-  font-weight: bold;
-  letter-spacing: 2px;
-  margin-bottom: 8px;
-}
-
-#players {
-  line-height: 2;
-  color: #e3e6eb;
-  overflow-wrap: anywhere;
-}
-
-#playerCount {
-  margin-top: 10px;
-  color: var(--yellow);
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.future {
-  margin-top: 16px;
-  padding: 15px;
-  text-align: center;
-  color: #858c98;
-  border: 1px dashed #59616d;
-  border-radius: 6px;
-  font-size: 11px;
-  letter-spacing: 2px;
-}
-
-.footer {
-  text-align: center;
-  color: #737b87;
-  font-size: 10px;
-  letter-spacing: 2px;
-  margin-top: 22px;
+button:active {
+    background: #a92d12;
 }
 </style>
 </head>
 
 <body>
-<main class="panel">
 
-  <h1>S.R.</h1>
-  <div class="subtitle">ONLINE MULTIPLAYER</div>
-  <div class="graffiti">GOOD LUCK GENIOUS.</div>
+<header>
+    <h1>S.R. MULTIPLAYER</h1>
+    <p>ONLINE ARENA SYSTEM</p>
+</header>
 
-  <label for="playerName">PLAYER NAME</label>
-  <input id="playerName" maxlength="16"
-         placeholder="Enter your name">
+<main>
+    <h2>CONNECTION TEST</h2>
+    <p>Welcome to S.R. Multiplayer.</p>
 
-  <button id="createBtn">CREATE ROOM</button>
+    <button id="testConnection">TEST CONNECTION</button>
 
-  <label for="roomCode">ROOM CODE</label>
-  <input id="roomCode" maxlength="8"
-         placeholder="Enter room code">
-
-  <button id="joinBtn">JOIN ROOM</button>
-
-  <div id="status">CONNECTING...</div>
-
-  <section id="room">
-    <h2 class="room-heading">
-      ROOM <span id="roomCodeDisplay"></span>
-    </h2>
-
-    <div class="player-box">
-      <div class="player-title">PLAYER LIST</div>
-      <div id="players">Loading players...</div>
-      <div id="playerCount">0 / 4 PLAYERS</div>
+    <div class="status" id="connectionStatus">
+        SYSTEM: WAITING
     </div>
-
-    <button id="leaveBtn" class="secondary">
-      LEAVE ROOM
-    </button>
-
-    <div class="future">
-  S.R. ARENA<br>
-  3D ENVIRONMENT PROTOTYPE
-</div>
-
-<button id="previewBtn">ENTER ARENA PREVIEW</button>
-  </section>
-
-  <div class="footer">S.R. PROJECT // LOBBY 2.0</div>
 </main>
 
-<div id="arena">
-  <div id="arenaTitle">S.R. // ARENA</div>
-  <button id="exitArena">EXIT</button>
-</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-// ==========================================
-// SUPABASE CONFIGURATION
-// ==========================================
-
 const SUPABASE_URL =
-  "https://cfgduyxvyrcpgtpndvks.supabase.co";
+    "https://cfgduyxvyrcpgtpndvks.supabase.co";
 
-const SUPABASE_KEY =
-  "sb_publishable_FtGRD3__0y6LPr6sShiilQ_VZ7QFlVG";
+// Paste your existing PUBLIC publishable key below.
+// Never use or paste a secret/service_role key here.
+const SUPABASE_KEY = "sb_publishable_FtGRD3__0y6LPr6sShiilQ_VZ7QFlVG";
 
-// ==========================================
-// INITIALIZATION
-// ==========================================
+const statusBox = document.getElementById("connectionStatus");
 
-const statusBox = document.getElementById("status");
-const createBtn = document.getElementById("createBtn");
-const joinBtn = document.getElementById("joinBtn");
+let supabaseClient = null;
 
-let db = null;
-let currentRoomId = null;
-let currentRoomCode = null;
-let currentChannel = null;
-
-function setStatus(message, isError = false) {
-  statusBox.textContent = message;
-  statusBox.style.color = isError ? "#ff7777" : "#b8c4ce";
-}
-
-function getPlayerName() {
-  return document.getElementById("playerName")
-    .value.trim();
-}
-
-async function ensureSignedIn() {
-  const { data, error } = await db.auth.getSession();
-  if (error) throw error;
-
-  if (!data.session) {
-    const result = await db.auth.signInAnonymously();
-    if (result.error) throw result.error;
-  }
-}
-
-// ==========================================
-// CONNECT
-// ==========================================
-
-async function connect() {
-  try {
+function connect() {
     if (!window.supabase) {
-      throw new Error("Supabase library failed to load.");
+        statusBox.textContent = "ERROR: Supabase library failed to load.";
+        return false;
     }
 
-    if (SUPABASE_KEY.includes("PASTE_YOUR")) {
-      throw new Error("Please add your Publishable Key.");
+    if (SUPABASE_KEY === "PASTE_YOUR_PUBLISHABLE_KEY_HERE") {
+        statusBox.textContent = "ERROR: Add your publishable key in the code.";
+        return false;
     }
 
-    db = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
+    try {
+        supabaseClient = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        );
 
-    setStatus("CONNECTING TO SERVER...");
-
-    await ensureSignedIn();
-
-    setStatus("CONNECTED — READY TO PLAY.");
-  } catch (error) {
-    console.error("CONNECTION ERROR:", error);
-    setStatus("CONNECTION ERROR: " + error.message, true);
-  }
-}
-
-// ==========================================
-// CREATE ROOM
-// ==========================================
-
-async function createRoom() {
-  const name = getPlayerName();
-
-  if (!name) {
-    setStatus("ENTER YOUR PLAYER NAME FIRST.", true);
-    return;
-  }
-
-  if (!db) {
-    setStatus("SERVER NOT CONNECTED.", true);
-    return;
-  }
-
-  createBtn.disabled = true;
-  setStatus("CREATING ROOM...");
-
-  try {
-    await ensureSignedIn();
-
-    const { data, error } = await db.rpc(
-      "sr_create_room",
-      { p_player_name: name }
-    );
-
-    if (error) throw error;
-
-    const room = Array.isArray(data) ? data[0] : data;
-
-    if (!room || !room.room_id || !room.room_code) {
-      throw new Error("Invalid room response.");
+        statusBox.textContent = "CLIENT INITIALIZED. CHECKING CONNECTION...";
+        return true;
+    } catch (error) {
+        statusBox.textContent = "ERROR: " + error.message;
+        return false;
     }
-
-    await enterRoom(room.room_id, room.room_code);
-
-  } catch (error) {
-    console.error("CREATE ROOM ERROR:", error);
-    setStatus("CREATE FAILED: " + error.message, true);
-  } finally {
-    createBtn.disabled = false;
-  }
 }
 
-// ==========================================
-// JOIN ROOM
-// ==========================================
+async function testConnection() {
+    if (!supabaseClient && !connect()) return;
 
-async function joinRoom() {
-  const name = getPlayerName();
-  const code = document.getElementById("roomCode")
-    .value.trim().toUpperCase();
+    statusBox.textContent = "CONNECTING...";
 
-  if (!name) {
-    setStatus("ENTER YOUR PLAYER NAME FIRST.", true);
-    return;
-  }
+    try {
+        const { error } = await supabaseClient
+            .from("sr_rooms")
+            .select("id")
+            .limit(1);
 
-  if (!code) {
-    setStatus("ENTER A ROOM CODE FIRST.", true);
-    return;
-  }
+        if (error) throw error;
 
-  if (!db) {
-    setStatus("SERVER NOT CONNECTED.", true);
-    return;
-  }
-
-  joinBtn.disabled = true;
-  setStatus("JOINING ROOM...");
-
-  try {
-    await ensureSignedIn();
-
-    const { data, error } = await db.rpc(
-      "sr_join_room",
-      {
-        p_room_code: code,
-        p_player_name: name
-      }
-    );
-
-    if (error) throw error;
-    if (!data) throw new Error("No room ID returned.");
-
-    await enterRoom(data, code);
-
-  } catch (error) {
-    console.error("JOIN ROOM ERROR:", error);
-    setStatus("JOIN FAILED: " + error.message, true);
-  } finally {
-    joinBtn.disabled = false;
-  }
+        statusBox.textContent = "CONNECTION SUCCESSFUL!";
+    } catch (error) {
+        statusBox.textContent =
+            "CONNECTION ERROR: " + error.message;
+    }
 }
 
-// ==========================================
-// ENTER ROOM
-// ==========================================
+document.getElementById("testConnection")
+    .addEventListener("click", testConnection);
 
-async function enterRoom(roomId, roomCode) {
-  currentRoomId = roomId;
-  currentRoomCode = roomCode;
-
-  document.getElementById("room").style.display = "block";
-  document.getElementById("roomCodeDisplay").textContent =
-    roomCode;
-
-  setStatus("ROOM CONNECTED.");
-
-  await refreshPlayers();
-
-  if (currentChannel) {
-    await db.removeChannel(currentChannel);
-  }
-
-  currentChannel = db
-    .channel("room-" + roomId)
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "sr_room_players",
-        filter: "room_id=eq." + roomId
-      },
-      () => refreshPlayers()
-    )
-    .subscribe();
-
-  localStorage.setItem("sr_room_id", roomId);
-  localStorage.setItem("sr_room_code", roomCode);
-}
-
-// ==========================================
-// REFRESH PLAYER LIST
-// ==========================================
-
-async function refreshPlayers() {
-  if (!currentRoomId) return;
-
-  try {
-    const { data, error } = await db
-      .from("sr_room_players")
-      .select("player_name")
-      .eq("room_id", currentRoomId);
-
-    if (error) throw error;
-
-    const list = document.getElementById("players");
-    list.innerHTML = "";
-
-    (data || []).forEach((player, index) => {
-      const item = document.createElement("div");
-      item.textContent =
-        (index + 1) + ". " + player.player_name;
-      list.appendChild(item);
-    });
-
-    document.getElementById("playerCount").textContent =
-      (data || []).length + " / 4 PLAYERS";
-
-  } catch (error) {
-    console.error("PLAYER LIST ERROR:", error);
-    setStatus("PLAYER LIST ERROR: " + error.message, true);
-  }
-}
-
-// ==========================================
-// LEAVE ROOM SCREEN
-// ==========================================
-
-async function leaveRoom() {
-  if (currentChannel) {
-    await db.removeChannel(currentChannel);
-    currentChannel = null;
-  }
-
-  currentRoomId = null;
-  currentRoomCode = null;
-
-  localStorage.removeItem("sr_room_id");
-  localStorage.removeItem("sr_room_code");
-
-  document.getElementById("room").style.display = "none";
-
-  setStatus("ROOM SCREEN CLOSED.");
-}
-
-// ==========================================
-// FUTURE MULTIPLAYER INTERFACE
-// ==========================================
-
-const GAME_INTERFACE = {
-  matchStarted: false,
-  currentTurn: null,
-  gameState: null,
-
-  // Future functions:
-  // startMatch()
-  // syncGameState()
-  // syncPlayerTurn()
-  // syncCards()
-  // syncHealth()
-};
-
-// ==========================================
-// BUTTON EVENTS
-// ==========================================
-
-createBtn.addEventListener("click", createRoom);
-joinBtn.addEventListener("click", joinRoom);
-
-document.getElementById("leaveBtn")
-  .addEventListener("click", leaveRoom);
-
-// START
 connect();
 </script>
-</script>
-</body>
-</html>
+
 </body>
 </html>
