@@ -1,1474 +1,1375 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>S.R. MULTIPLAYER</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S.R. | Upgrade</title>
 
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101010;color:#eee;font-family:Arial,sans-serif}
-header{text-align:center;padding:25px;background:#090909;border-bottom:3px solid #e94a24}
-.logo{font-size:60px;font-weight:1000;letter-spacing:7px;color:#f04b25}
-.subtitle{color:#aaa;letter-spacing:4px;font-size:12px}
-main{width:min(650px,92%);margin:25px auto}
-.panel{background:#202020;border:1px solid #444;border-left:5px solid #e94a24;padding:20px;margin-bottom:16px}
-h2{font-size:18px;letter-spacing:2px;margin-top:0}
-.description{color:#999;font-size:13px}
-input{width:100%;padding:14px;margin:8px 0;background:#090909;color:white;border:1px solid #555;font-size:16px}
-button{width:100%;padding:15px;margin-top:10px;background:#e94a24;color:white;border:0;font-weight:bold;letter-spacing:1px;cursor:pointer}
-button:disabled{background:#555}
-.secondary{background:#333;border:1px solid #666}
-.status{padding:13px;background:#080808;border:1px solid #333;color:#f0a04b;font-size:12px;overflow-wrap:anywhere}
-.room-code{text-align:center;padding:18px;background:#080808;color:#ff784d;font-size:28px;letter-spacing:5px;overflow-wrap:anywhere}
-.player{display:flex;justify-content:space-between;padding:12px;margin:7px 0;background:#111;border:1px solid #333;gap:8px}
-.host{color:#ff9b43;font-size:11px}
-#roomPanel{display:none}
+:root {
+  --red:#e33434;
+  --yellow:#e8bd35;
+  --blue:#328bd6;
+  --green:#42a66b;
+  --bg:#090909;
+  --panel:#171717;
+  --line:#454545;
+}
 
-#arena{
- display:none;
- position:fixed;
- inset:0;
- z-index:1000;
- background:#080808;
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:var(--bg);
+  color:#eee;
+  font-family:Arial,Helvetica,sans-serif;
 }
-#arenaCanvas{position:absolute;inset:0;width:100%;height:100%}
-#arenaTop{
- position:absolute;
- top:12px;
- left:12px;
- right:12px;
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:10px;
- pointer-events:none;
+
+button,input { font:inherit; }
+
+button {
+  cursor:pointer;
+  border:1px solid #777;
+  background:#252525;
+  color:white;
+  padding:12px 16px;
+  font-weight:bold;
+  border-radius:4px;
 }
-#arenaTitle{
- color:white;
- font-weight:bold;
- letter-spacing:2px;
- text-shadow:0 2px 8px black;
- font-size:13px;
+
+button:hover { filter:brightness(1.25); }
+button:disabled { opacity:.35; cursor:not-allowed; }
+
+input {
+  background:#080808;
+  border:1px solid #666;
+  color:white;
+  padding:13px;
+  width:100%;
+  border-radius:4px;
 }
-#arenaButtons{
- display:flex;
- gap:7px;
- pointer-events:auto;
+
+#lobby {
+  min-height:100vh;
+  padding:24px;
+  background:
+    radial-gradient(circle at 15% 15%,#512020 0,transparent 35%),
+    radial-gradient(circle at 85% 75%,#172b42 0,transparent 35%),
+    #090909;
 }
-#arenaButtons button{
- width:auto;
- margin:0;
- padding:11px 12px;
- font-size:10px;
+
+.wrap {
+  width:min(900px,100%);
+  margin:auto;
 }
-#exitArena{background:#333;border:1px solid #777}
-#spectatorButton{background:#b33b25}
-#arenaHint{
- position:absolute;
- bottom:15px;
- left:0;
- right:0;
- text-align:center;
- color:white;
- font-size:12px;
- text-shadow:0 2px 8px black;
- pointer-events:none;
- padding:0 12px;
+
+.logo {
+  font-size:clamp(38px,8vw,72px);
+  font-weight:1000;
+  letter-spacing:8px;
+  color:#eee;
+  text-shadow:4px 4px 0 #a51d1d;
+  margin:20px 0 5px;
 }
-footer{text-align:center;padding:20px;color:#555;font-size:11px}
+
+.subtitle {
+  color:#aaa;
+  letter-spacing:5px;
+  margin-bottom:28px;
+}
+
+.panel {
+  background:#151515ed;
+  border:1px solid var(--line);
+  padding:20px;
+  margin:15px 0;
+  border-radius:7px;
+  box-shadow:0 8px 25px #0008;
+}
+
+.panel h2 {
+  margin:0 0 14px;
+  font-size:17px;
+  letter-spacing:2px;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+.color-stripe {
+  display:flex;
+  height:8px;
+  gap:4px;
+  margin:18px 0;
+}
+
+.color-stripe span { flex:1; }
+.color-stripe span:nth-child(1){background:var(--red)}
+.color-stripe span:nth-child(2){background:var(--yellow)}
+.color-stripe span:nth-child(3){background:var(--blue)}
+.color-stripe span:nth-child(4){background:var(--green)}
+
+.primary {
+  background:#941f1f;
+  border-color:#e34b4b;
+}
+
+#roomInfo { display:none; }
+
+.player-row {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px;
+  margin:7px 0;
+  background:#222;
+  border-left:4px solid #777;
+}
+
+.muted { color:#999; font-size:13px; }
+.status { color:#f0c65b; min-height:22px; white-space:pre-wrap; }
+
+#arena {
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:20;
+  background:#050505;
+}
+
+#arenaCanvas {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+}
+
+#arenaTop {
+  position:absolute;
+  top:12px;
+  left:12px;
+  right:12px;
+  z-index:3;
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  pointer-events:none;
+}
+
+#arenaTop button { pointer-events:auto; }
+
+#arenaTitle {
+  background:#111d;
+  border:1px solid #555;
+  padding:12px;
+  font-weight:900;
+  letter-spacing:3px;
+}
+
+#arenaBottom {
+  position:absolute;
+  bottom:12px;
+  left:12px;
+  z-index:3;
+  display:flex;
+  gap:8px;
+}
+
+#gamePanel {
+  position:absolute;
+  top:68px;
+  right:12px;
+  bottom:12px;
+  z-index:4;
+  width:min(370px,calc(100% - 24px));
+  overflow:auto;
+  background:#101010ed;
+  border:1px solid #555;
+  border-radius:7px;
+  padding:14px;
+}
+
+.game-heading {
+  color:#ff5555;
+  font-weight:1000;
+  letter-spacing:3px;
+  font-size:22px;
+  border-bottom:2px solid #a22;
+  padding-bottom:10px;
+}
+
+.game-box {
+  border:1px solid #444;
+  background:#191919;
+  padding:12px;
+  margin-top:12px;
+  border-radius:5px;
+}
+
+.game-player {
+  display:flex;
+  justify-content:space-between;
+  padding:10px;
+  margin:5px 0;
+  background:#252525;
+  border-left:4px solid #777;
+}
+
+.game-player.current { border-left-color:#f33; }
+.game-player.dead { opacity:.4; text-decoration:line-through; }
+
+.target-button {
+  display:block;
+  width:100%;
+  text-align:left;
+  margin:5px 0;
+  background:#282828;
+}
+
+.target-button.locked {
+  border:2px solid #f33;
+  background:#481919;
+}
+
+.card-display {
+  font-size:29px;
+  font-weight:1000;
+  letter-spacing:3px;
+  text-align:center;
+  padding:22px 8px;
+  border:2px solid #888;
+  background:#080808;
+  margin-top:10px;
+}
+
+#gameMessage {
+  color:#f2c55d;
+  min-height:22px;
+  white-space:pre-wrap;
+  font-size:13px;
+}
+
+@media(max-width:600px) {
+  #lobby { padding:14px; }
+  .grid { grid-template-columns:1fr; }
+  #gamePanel { top:64px; }
+  #arenaTitle { font-size:12px; }
+}
 </style>
 </head>
 
 <body>
 
-<header>
- <div class="logo">S.R.</div>
- <div class="subtitle">MULTIPLAYER ARENA</div>
-</header>
+<!-- ================= LOBBY ================= -->
 
-<main>
- <section class="panel" id="profilePanel">
-  <h2>PLAYER PROFILE</h2>
-  <input id="playerName" maxlength="20" placeholder="PLAYER NAME">
- </section>
+<div id="lobby">
+  <div class="wrap">
 
- <section class="panel" id="createPanel">
-  <h2>CREATE ROOM</h2>
-  <p class="description">Create a multiplayer room.</p>
-  <button id="createButton">CREATE ROOM</button>
- </section>
+    <div class="logo">S.R.</div>
+    <div class="subtitle">MULTIPLAYER SYSTEM // UPGRADE</div>
 
- <section class="panel" id="joinPanel">
-  <h2>JOIN ROOM</h2>
-  <input id="roomCodeInput" maxlength="8" placeholder="ROOM CODE">
-  <button id="joinButton">JOIN ROOM</button>
- </section>
-
- <section class="panel" id="roomPanel">
-  <h2>ROOM CODE</h2>
-  <div class="room-code" id="roomCodeDisplay">--------</div>
-  <button class="secondary" id="copyCodeButton">COPY ROOM CODE</button>
-
-  <h2 style="margin-top:25px">PLAYER LIST</h2>
-  <div id="playerCount">PLAYERS: 0 / 4</div>
-  <div id="playerList"></div>
-
-  <button class="secondary" id="refreshButton">REFRESH PLAYERS</button>
-  <button id="enterArenaButton">ENTER ARENA</button>
-  <button class="secondary" id="leaveButton">LEAVE ROOM</button>
- </section>
-
- <section class="panel">
-  <h2>SYSTEM STATUS</h2>
-  <div class="status" id="connectionStatus">CONNECTING...</div>
- </section>
-</main>
-
-<footer>S.R. PROJECT // PART 6 CAMERA SYSTEM</footer>
-
-<div id="arena">
- <div id="arenaCanvas"></div>
-
- <div id="arenaTop">
-  <div id="arenaTitle">S.R. ARENA // FIRST-PERSON</div>
-
-  <div id="arenaButtons">
-   <button id="spectatorButton">TEST SPECTATOR VIEW</button>
-   <button id="exitArena">EXIT ARENA</button>
-  </div>
- </div>
-
- <div id="arenaHint">
-  FIRST-PERSON VIEW // CAMERA LOCKED
- </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script>
-const SUPABASE_URL="https://cfgduyxvyrcpgtpndvks.supabase.co";
-
-// Keep your existing PUBLIC publishable key here.
-const SUPABASE_KEY="sb_publishable_FtGRD3__0y6LPr6sShiilQ_VZ7QFlVG";
-
-const statusBox=document.getElementById("connectionStatus");
-const nameInput=document.getElementById("playerName");
-const roomCodeInput=document.getElementById("roomCodeInput");
-const roomPanel=document.getElementById("roomPanel");
-
-let db=null;
-let currentUser=null;
-let currentRoom=null;
-let realtimeChannel=null;
-let busy=false;
-let roomPlayers=[];
-
-function setStatus(message){
- statusBox.textContent=message;
-}
-
-function getPlayerName(){
- const name=nameInput.value.trim();
- if(!name){
-  setStatus("ERROR: ENTER A PLAYER NAME.");
-  return null;
- }
- return name;
-}
-
-async function connect(){
- try{
-  if(!window.supabase)throw new Error("SUPABASE LIBRARY NOT LOADED");
-
-  if(SUPABASE_KEY==="PASTE_YOUR_PUBLISHABLE_KEY_HERE"){
-   throw new Error("ADD YOUR EXISTING PUBLISHABLE KEY");
-  }
-
-  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-  const {data,error}=await db.auth.getSession();
-  if(error)throw error;
-
-  if(data.session){
-   currentUser=data.session.user;
-  }else{
-   const result=await db.auth.signInAnonymously();
-   if(result.error)throw result.error;
-   currentUser=result.data.user;
-  }
-
-  setStatus("CONNECTED // PLAYER AUTHENTICATED");
-
- }catch(e){
-  setStatus("CONNECTION ERROR: "+e.message);
- }
-}
-
-async function createRoom(){
- if(busy||!db||!currentUser)return;
-
- const name=getPlayerName();
- if(!name)return;
-
- busy=true;
- setStatus("CREATING ROOM...");
-
- try{
-  const {error}=await db.rpc("sr_create_room",{
-   p_player_name:name
-  });
-  if(error)throw error;
-
-  const {data,error:readError}=await db.from("sr_rooms")
-   .select("id,room_code,status,max_players,host_user_id")
-   .eq("host_user_id",currentUser.id)
-   .order("created_at",{ascending:false})
-   .limit(1);
-
-  if(readError)throw readError;
-  if(!data?.length)throw new Error("ROOM DETAILS NOT FOUND");
-
-  await enterRoom(data[0]);
-  setStatus("ROOM CREATED SUCCESSFULLY");
-
- }catch(e){
-  setStatus("CREATE FAILED: "+e.message);
- }finally{
-  busy=false;
- }
-}
-
-async function joinRoom(){
- if(busy||!db||!currentUser)return;
-
- const name=getPlayerName();
- if(!name)return;
-
- const code=roomCodeInput.value.trim().toUpperCase();
- if(!code){
-  setStatus("ENTER A ROOM CODE");
-  return;
- }
-
- busy=true;
- setStatus("JOINING ROOM...");
-
- try{
-  const {error}=await db.rpc("sr_join_room",{
-   p_room_code:code,
-   p_player_name:name
-  });
-
-  if(error)throw error;
-
-  const {data,error:readError}=await db.from("sr_rooms")
-   .select("id,room_code,status,max_players,host_user_id")
-   .eq("room_code",code)
-   .limit(1);
-
-  if(readError)throw readError;
-  if(!data?.length)throw new Error("ROOM NOT FOUND");
-
-  await enterRoom(data[0]);
-  setStatus("JOINED ROOM SUCCESSFULLY");
-
- }catch(e){
-  setStatus("JOIN FAILED: "+e.message);
- }finally{
-  busy=false;
- }
-}
-
-async function enterRoom(room){
- currentRoom=room;
-
- document.getElementById("roomCodeDisplay").textContent=room.room_code;
- document.getElementById("profilePanel").style.display="none";
- document.getElementById("createPanel").style.display="none";
- document.getElementById("joinPanel").style.display="none";
- roomPanel.style.display="block";
-
- await refreshPlayers();
-
- if(realtimeChannel){
-  await db.removeChannel(realtimeChannel);
- }
-
- realtimeChannel=db.channel("sr-room-"+room.id)
-  .on("postgres_changes",{
-   event:"*",
-   schema:"public",
-   table:"sr_room_players",
-   filter:"room_id=eq."+room.id
-  },refreshPlayers)
-  .subscribe(state=>{
-   if(state==="SUBSCRIBED"){
-    setStatus("ROOM CONNECTED // LIVE UPDATES ACTIVE");
-   }
-  });
-}
-
-async function refreshPlayers(){
- if(!currentRoom)return;
-
- try{
-  const {data,error}=await db.from("sr_room_players")
-   .select("user_id,player_name,seat,joined_at")
-   .eq("room_id",currentRoom.id)
-   .order("seat",{ascending:true});
-
-  if(error)throw error;
-
-  roomPlayers=data||[];
-
-  const list=document.getElementById("playerList");
-  list.replaceChildren();
-
-  document.getElementById("playerCount").textContent=
-   "PLAYERS: "+roomPlayers.length+" / 4";
-
-  roomPlayers.forEach(p=>{
-   const row=document.createElement("div");
-   row.className="player";
-
-   const name=document.createElement("span");
-   name.textContent=p.player_name||"PLAYER";
-
-   const tag=document.createElement("span");
-   tag.className="host";
-   tag.textContent=
-    p.user_id===currentRoom.host_user_id?"HOST":"PLAYER";
-
-   row.append(name,tag);
-   list.appendChild(row);
-  });
-
- }catch(e){
-  setStatus("PLAYER LIST ERROR: "+e.message);
- }
-}
-
-async function leaveRoom(){
- if(!currentRoom||busy)return;
-
- busy=true;
- setStatus("LEAVING ROOM...");
-
- try{
-  const {error}=await db.from("sr_room_players").delete()
-   .eq("room_id",currentRoom.id)
-   .eq("user_id",currentUser.id);
-
-  if(error)throw error;
-
-  if(realtimeChannel){
-   await db.removeChannel(realtimeChannel);
-  }
-
-  realtimeChannel=null;
-  currentRoom=null;
-  roomPlayers=[];
-
-  roomPanel.style.display="none";
-  document.getElementById("profilePanel").style.display="block";
-  document.getElementById("createPanel").style.display="block";
-  document.getElementById("joinPanel").style.display="block";
-
-  setStatus("LEFT ROOM SUCCESSFULLY");
-
- }catch(e){
-  setStatus("LEAVE FAILED: "+e.message);
- }finally{
-  busy=false;
- }
-}
-
-async function copyRoomCode(){
- if(!currentRoom)return;
-
- try{
-  await navigator.clipboard.writeText(currentRoom.room_code);
-  setStatus("ROOM CODE COPIED");
- }catch(e){
-  setStatus("COPY FAILED. COPY THE CODE MANUALLY");
- }
-}
-
-/* Camera module uses this function to identify the current player's seat. */
-window.SR_GET_PLAYER_CONTEXT=async function(){
- if(!db||!currentUser||!currentRoom){
-  throw new Error("PLAYER ROOM SESSION NOT FOUND");
- }
-
- const {data,error}=await db.from("sr_room_players")
-  .select("user_id,player_name,seat")
-  .eq("room_id",currentRoom.id)
-  .order("seat",{ascending:true});
-
- if(error)throw error;
-
- const players=data||[];
- const myIndex=players.findIndex(
-  p=>p.user_id===currentUser.id
- );
-
- if(myIndex<0){
-  throw new Error("YOUR PLAYER SEAT WAS NOT FOUND");
- }
-
- return {
-  seatIndex:myIndex,
-  playerName:players[myIndex].player_name,
-  playerCount:players.length
- };
-};
-
-document.getElementById("createButton").onclick=createRoom;
-document.getElementById("joinButton").onclick=joinRoom;
-document.getElementById("leaveButton").onclick=leaveRoom;
-document.getElementById("refreshButton").onclick=refreshPlayers;
-document.getElementById("copyCodeButton").onclick=copyRoomCode;
-
-roomCodeInput.addEventListener("input",()=>{
- roomCodeInput.value=
-  roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
-});
-
-connect();
-</script>
-
-<script type="module">
-import * as THREE from
-"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-
-const arena=document.getElementById("arena");
-const mount=document.getElementById("arenaCanvas");
-const enterButton=document.getElementById("enterArenaButton");
-const exitButton=document.getElementById("exitArena");
-const spectatorButton=document.getElementById("spectatorButton");
-const arenaTitle=document.getElementById("arenaTitle");
-const arenaHint=document.getElementById("arenaHint");
-
-let renderer=null;
-let scene=null;
-let camera=null;
-let animationId=null;
-let currentSeat=0;
-let spectatorMode=false;
-let characters=[];
-
-const skinTones=[
- 0xf1c49b,
- 0xb87950,
- 0x8b573d,
- 0xe0a477
-];
-
-const outfitColors=[
- 0x242424,0x8b2920,0x254d72,
- 0x77712a,0x552d60,0x444444
-];
-
-const accentColors=[
- 0xe94a24,0xf0c52c,0x2676c7,0x43a36b
-];
-
-const helmetTypes=[
- "MOTORCYCLE","TACTICAL","WELDING"
-];
-
-function randomItem(array){
- return array[Math.floor(Math.random()*array.length)];
-}
-
-function shuffled(array){
- const result=[...array];
-
- for(let i=result.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));
-  [result[i],result[j]]=[result[j],result[i]];
- }
-
- return result;
-}
-
-function mat(color,metalness=0,roughness=0.8){
- return new THREE.MeshStandardMaterial({
-  color,metalness,roughness
- });
-}
-
-function addBox(group,size,position,color,metalness=0){
- const mesh=new THREE.Mesh(
-  new THREE.BoxGeometry(...size),
-  mat(color,metalness)
- );
-
- mesh.position.set(...position);
- group.add(mesh);
- return mesh;
-}
-
-function addSphere(group,radius,position,color){
- const mesh=new THREE.Mesh(
-  new THREE.SphereGeometry(radius,16,12),
-  mat(color)
- );
-
- mesh.position.set(...position);
- group.add(mesh);
- return mesh;
-}
-
-function createHelmet(group,type,accent){
-
- if(type==="MOTORCYCLE"){
-  addSphere(group,0.34,[0,2.08,0],0x242424);
-  addBox(group,[0.49,0.13,0.35],[0,2.02,0.17],accent,0.3);
-  addBox(group,[0.40,0.12,0.05],[0,2.08,0.32],0x111820,0.7);
-
- }else if(type==="TACTICAL"){
-  addSphere(group,0.34,[0,2.10,0],0x353b3c);
-  addBox(group,[0.52,0.19,0.38],[0,2.02,0.04],0x242b2c);
-  addBox(group,[0.48,0.13,0.07],[0,2.10,0.30],0x12191c,0.5);
-  addBox(group,[0.12,0.08,0.10],[0,2.34,0],accent);
-
- }else{
-  addBox(group,[0.60,0.58,0.53],[0,2.08,0],0x444444,0.6);
-  addBox(group,[0.40,0.24,0.06],[0,2.10,0.29],0x171717,0.7);
-  addBox(group,[0.43,0.07,0.06],[0,1.92,0.29],accent,0.3);
- }
-}
-
-function createCharacter(index,skinColor){
-
- const group=new THREE.Group();
- const outfit=randomItem(outfitColors);
- const accent=randomItem(accentColors);
- const helmet=randomItem(helmetTypes);
-
- const dark=0x171717;
-
- addBox(group,[0.25,0.62,0.29],[-0.17,0.58,0],dark);
- addBox(group,[0.25,0.62,0.29],[0.17,0.58,0],dark);
-
- addBox(group,[0.29,0.18,0.43],[-0.17,0.12,0.08],0x111111);
- addBox(group,[0.29,0.18,0.43],[0.17,0.12,0.08],0x111111);
-
- addBox(group,[0.76,0.82,0.42],[0,1.32,0],outfit);
- addBox(group,[0.12,0.58,0.035],[0,1.32,0.23],accent);
- addBox(group,[0.32,0.08,0.04],[0,1.63,0.24],0x111111);
-
- addBox(group,[0.23,0.67,0.25],[-0.49,1.34,0],outfit);
- addBox(group,[0.23,0.67,0.25],[0.49,1.34,0],outfit);
-
- addBox(group,[0.22,0.18,0.24],[-0.49,0.98,0],dark);
- addBox(group,[0.22,0.18,0.24],[0.49,0.98,0],dark);
-
- addBox(group,[0.22,0.18,0.22],[0,1.82,0],skinColor);
- addSphere(group,0.29,[0,2.08,0],skinColor);
-
- createHelmet(group,helmet,accent);
-
- addBox(group,[0.18,0.09,0.04],[-0.30,1.60,0.22],accent);
- addBox(group,[0.18,0.09,0.04],[0.30,1.60,0.22],accent);
-
- const positions=[
-  [0,3.4,Math.PI],
-  [0,-3.4,0],
-  [3.4,0,-Math.PI/2],
-  [-3.4,0,Math.PI/2]
- ];
-
- const [x,z,rotation]=positions[index];
-
- group.position.set(x,0,z);
- group.rotation.y=rotation;
-
- scene.add(group);
- characters.push(group);
-
- return group;
-}
-
-function makeGraffitiTexture(){
-
- const canvas=document.createElement("canvas");
- canvas.width=1024;
- canvas.height=512;
-
- const ctx=canvas.getContext("2d");
-
- ctx.fillStyle="#292727";
- ctx.fillRect(0,0,1024,512);
-
- const colors=["#e33d27","#e9c52d","#ed8129","#2778c6"];
-
- for(let i=0;i<100;i++){
-  ctx.strokeStyle=randomItem(colors);
-  ctx.lineWidth=4+Math.random()*12;
-  ctx.beginPath();
-
-  const x=Math.random()*1024;
-  const y=Math.random()*512;
-
-  ctx.moveTo(x,y);
-  ctx.lineTo(
-   x+(Math.random()-0.5)*250,
-   y+(Math.random()-0.5)*180
-  );
-
-  ctx.stroke();
- }
-
- for(let i=0;i<24;i++){
-  ctx.save();
-
-  ctx.translate(Math.random()*1024,Math.random()*512);
-  ctx.rotate((Math.random()-0.5)*1.1);
-
-  ctx.fillStyle=randomItem(colors);
-  ctx.font="bold 38px Arial";
-  ctx.fillText(
-   randomItem(["SR","VOID","CHAOS","404","NO RULES"]),
-   0,0
-  );
-
-  ctx.restore();
- }
-
- const texture=new THREE.CanvasTexture(canvas);
- texture.colorSpace=THREE.SRGBColorSpace;
- return texture;
-}
-
-function addChair(x,z,rotation){
-
- const group=new THREE.Group();
- group.position.set(x,0,z);
- group.rotation.y=rotation;
-
- const metal=mat(0x333333,0.7,0.5);
-
- const seat=new THREE.Mesh(
-  new THREE.BoxGeometry(1.05,0.14,1.05),metal
- );
-
- seat.position.y=0.65;
- group.add(seat);
-
- const back=new THREE.Mesh(
-  new THREE.BoxGeometry(1.05,1.1,0.14),metal
- );
-
- back.position.set(0,1.2,-0.45);
- group.add(back);
-
- scene.add(group);
-}
-
-function addTable(){
-
- const top=new THREE.Mesh(
-  new THREE.BoxGeometry(4.2,0.25,4.2),
-  mat(0x343434,0.55,0.55)
- );
-
- top.position.y=1.15;
- scene.add(top);
-
- const leg=new THREE.Mesh(
-  new THREE.BoxGeometry(1.2,1.1,1.2),
-  mat(0x171717)
- );
-
- leg.position.y=0.55;
- scene.add(leg);
-
- const stripe=new THREE.Mesh(
-  new THREE.BoxGeometry(2.4,0.025,0.08),
-  mat(0xe94a24,0.2)
- );
-
- stripe.position.set(0,1.29,0);
- scene.add(stripe);
-}
-
-function addWall(width,height,position,rotation){
-
- const wall=new THREE.Mesh(
-  new THREE.PlaneGeometry(width,height),
-  new THREE.MeshStandardMaterial({
-   map:makeGraffitiTexture(),
-   roughness:1,
-   side:THREE.DoubleSide
-  })
- );
-
- wall.position.set(...position);
- wall.rotation.y=rotation;
- scene.add(wall);
-}
-
-function buildArena(){
-
- scene=new THREE.Scene();
- scene.background=new THREE.Color(0x090909);
- scene.fog=new THREE.Fog(0x090909,12,35);
-
- camera=new THREE.PerspectiveCamera(
-  65,window.innerWidth/window.innerHeight,0.1,100
- );
-
- renderer=new THREE.WebGLRenderer({antialias:true});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
- renderer.setSize(window.innerWidth,window.innerHeight);
- renderer.outputColorSpace=THREE.SRGBColorSpace;
-
- mount.replaceChildren(renderer.domElement);
-
- scene.add(new THREE.AmbientLight(0xffffff,0.65));
-
- const light=new THREE.PointLight(0xff7840,45,18);
- light.position.set(0,7,0);
- scene.add(light);
-
- const floor=new THREE.Mesh(
-  new THREE.PlaneGeometry(24,24),
-  mat(0x242424)
- );
-
- floor.rotation.x=-Math.PI/2;
- scene.add(floor);
-
- addWall(16,7,[0,3.5,-8],0);
- addWall(16,7,[0,3.5,8],Math.PI);
- addWall(16,7,[-8,3.5,0],Math.PI/2);
- addWall(16,7,[8,3.5,0],-Math.PI/2);
-
- addTable();
-
- addChair(0,3.4,Math.PI);
- addChair(0,-3.4,0);
- addChair(3.4,0,-Math.PI/2);
- addChair(-3.4,0,Math.PI/2);
-
- const assignedSkins=shuffled(skinTones);
-
- for(let i=0;i<4;i++){
-  createCharacter(i,assignedSkins[i]);
- }
-
- const ceiling=new THREE.Mesh(
-  new THREE.PlaneGeometry(20,20),
-  mat(0x171717)
- );
-
- ceiling.rotation.x=Math.PI/2;
- ceiling.position.y=7;
- scene.add(ceiling);
-}
-
-/* Four fixed camera positions, one for each chair. */
-function setFirstPersonView(){
-
- spectatorMode=false;
-
- const views=[
-  {position:[0,2.25,2.55],target:[0,1.2,0]},
-  {position:[0,2.25,-2.55],target:[0,1.2,0]},
-  {position:[2.55,2.25,0],target:[0,1.2,0]},
-  {position:[-2.55,2.25,0],target:[0,1.2,0]}
- ];
-
- const view=views[currentSeat]||views[0];
-
- camera.position.set(...view.position);
- camera.lookAt(...view.target);
-
- arenaTitle.textContent="S.R. ARENA // FIRST-PERSON";
- arenaHint.textContent=
-  "PLAYER VIEW // SEAT "+(currentSeat+1)+" // CAMERA LOCKED";
-
- spectatorButton.textContent="TEST SPECTATOR VIEW";
-}
-
-/* Preview camera for eliminated-player spectator mode. */
-function setSpectatorView(){
-
- spectatorMode=true;
-
- camera.position.set(0,6.25,5.5);
- camera.lookAt(0,0,0);
-
- arenaTitle.textContent="S.R. ARENA // SPECTATOR";
- arenaHint.textContent=
-  "SPECTATOR PREVIEW // OVERHEAD CAMERA";
-
- spectatorButton.textContent="RETURN TO PLAYER VIEW";
-}
-
-function animate(){
-
- if(arena.style.display==="none"){
-  animationId=null;
-  return;
- }
-
- animationId=requestAnimationFrame(animate);
- renderer.render(scene,camera);
-}
-
-function resizeArena(){
-
- if(!renderer||!camera)return;
-
- camera.aspect=window.innerWidth/window.innerHeight;
- camera.updateProjectionMatrix();
-
- renderer.setSize(window.innerWidth,window.innerHeight);
-}
-
-async function openArena(){
-
- arena.style.display="block";
- enterButton.disabled=true;
- setStatus("ENTERING ARENA...");
-
- try{
-  const context=await window.SR_GET_PLAYER_CONTEXT();
-
-  currentSeat=context.seatIndex;
-
-  if(!renderer){
-   buildArena();
-  }
-
-  setFirstPersonView();
-  resizeArena();
-
-  if(animationId===null){
-   animate();
-  }
-
-  setStatus(
-   "ARENA READY // YOUR SEAT: "+(currentSeat+1)
-  );
-
- }catch(e){
-  arena.style.display="none";
-  setStatus("ARENA ERROR: "+e.message);
-  alert("Could not enter the arena: "+e.message);
-
- }finally{
-  enterButton.disabled=false;
- }
-}
-
-function closeArena(){
-
- arena.style.display="none";
-
- if(animationId!==null){
-  cancelAnimationFrame(animationId);
-  animationId=null;
- }
-
-}
-
-function toggleSpectator(){
-
- if(!renderer)return;
-
- if(spectatorMode){
-  setFirstPersonView();
- }else{
-  setSpectatorView();
- }
-}
-
-enterButton.addEventListener("click",openArena);
-exitButton.addEventListener("click",closeArena);
-spectatorButton.addEventListener("click",toggleSpectator);
-
-window.addEventListener("resize",resizeArena);
-
-</script>
-
- 
-<!-- =========================================
-     S.R. PART 7B — MULTIPLAYER GAME CLIENT
-========================================= -->
-
-<style>
-#sr7-panel {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  display: none;
-  overflow-y: auto;
-  background:
-    radial-gradient(circle at top, #292020, #090909 65%);
-  color: #eee;
-  font-family: Arial, sans-serif;
-  padding: 22px;
-  box-sizing: border-box;
-}
-
-#sr7-panel * { box-sizing: border-box; }
-
-.sr7-wrap {
-  max-width: 850px;
-  margin: 0 auto;
-}
-
-.sr7-title {
-  color: #ff4545;
-  font-size: 30px;
-  font-weight: 900;
-  letter-spacing: 4px;
-  border-bottom: 2px solid #ff4545;
-  padding-bottom: 12px;
-}
-
-.sr7-box {
-  background: #171717;
-  border: 1px solid #444;
-  padding: 16px;
-  margin-top: 16px;
-  border-radius: 8px;
-}
-
-.sr7-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.sr7-button {
-  background: #a51d1d;
-  color: white;
-  border: 1px solid #ff5555;
-  padding: 13px 18px;
-  font-weight: bold;
-  cursor: pointer;
-  border-radius: 5px;
-  margin: 4px;
-}
-
-.sr7-button:disabled {
-  opacity: .35;
-  cursor: not-allowed;
-}
-
-.sr7-button.secondary {
-  background: #292929;
-  border-color: #777;
-}
-
-.sr7-input {
-  background: #080808;
-  border: 1px solid #666;
-  color: white;
-  padding: 13px;
-  width: 100%;
-  margin-top: 8px;
-}
-
-.sr7-player {
-  display: flex;
-  justify-content: space-between;
-  padding: 13px;
-  background: #222;
-  border-left: 4px solid #777;
-  margin: 7px 0;
-}
-
-.sr7-player.current {
-  border-left-color: #ff4444;
-  background: #382020;
-}
-
-.sr7-player.dead {
-  opacity: .4;
-  text-decoration: line-through;
-}
-
-.sr7-target {
-  width: 100%;
-  text-align: left;
-  background: #252525;
-  color: white;
-  border: 1px solid #555;
-  padding: 15px;
-  margin: 5px 0;
-  cursor: pointer;
-}
-
-.sr7-target.selected {
-  border: 2px solid #ff3333;
-  background: #491b1b;
-}
-
-.sr7-card {
-  font-size: 34px;
-  font-weight: 900;
-  text-align: center;
-  padding: 28px;
-  background: #111;
-  border: 2px solid #777;
-  margin-top: 12px;
-  letter-spacing: 3px;
-}
-
-.sr7-status {
-  color: #ffce65;
-  min-height: 24px;
-  margin-top: 12px;
-  white-space: pre-wrap;
-}
-
-.sr7-muted {
-  color: #999;
-  font-size: 13px;
-}
-</style>
-
-<div id="sr7-panel">
-  <div class="sr7-wrap">
-
-    <div class="sr7-title">S.R. // MATCH SYSTEM</div>
-
-    <div class="sr7-box">
-      <div class="sr7-row">
-        <strong>ROOM CONNECTION</strong>
-        <span id="sr7-connection">NOT CONNECTED</span>
-      </div>
-
-      <input
-        id="sr7-room-code"
-        class="sr7-input"
-        placeholder="ENTER ROOM CODE"
-        maxlength="12"
-      >
-
-      <button class="sr7-button" id="sr7-connect">
-        CONNECT ROOM
-      </button>
-
-      <button class="sr7-button secondary" id="sr7-close">
-        CLOSE
-      </button>
-
-      <div class="sr7-status" id="sr7-message"></div>
+    <div class="color-stripe">
+      <span></span><span></span><span></span><span></span>
     </div>
 
-    <div class="sr7-box">
-      <div class="sr7-row">
+    <div class="panel">
+      <h2>PLAYER PROFILE</h2>
+      <input id="playerName" maxlength="18" placeholder="ENTER PLAYER NAME">
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>CREATE ROOM</h2>
+        <p class="muted">Create a new multiplayer room.</p>
+        <button class="primary" id="createRoom">CREATE ROOM</button>
+      </div>
+
+      <div class="panel">
+        <h2>JOIN ROOM</h2>
+        <p class="muted">Enter an existing room code.</p>
+        <input id="joinCode" maxlength="12" placeholder="ROOM CODE">
+        <button class="primary" id="joinRoom" style="margin-top:9px">JOIN ROOM</button>
+      </div>
+    </div>
+
+    <div class="panel" id="roomInfo">
+      <h2>ROOM CONTROL</h2>
+      <div class="muted">ROOM CODE</div>
+      <div style="font-size:30px;font-weight:1000;letter-spacing:5px;margin:8px 0" id="roomCode">------</div>
+      <button id="copyCode">COPY ROOM CODE</button>
+
+      <div style="margin-top:18px">
+        <div class="grid">
+          <strong>PLAYERS</strong>
+          <strong id="playerCount" style="text-align:right">0 / 4</strong>
+        </div>
+        <div id="playerList" style="margin-top:10px"></div>
+      </div>
+
+      <div class="grid" style="margin-top:14px">
+        <button id="refreshPlayers">REFRESH PLAYERS</button>
+        <button class="primary" id="enterArena">ENTER ARENA</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="status" id="lobbyStatus">SYSTEM READY.</div>
+      <div class="muted">S.R. // PRIVATE MULTIPLAYER BUILD</div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ================= 3D ARENA ================= -->
+
+<div id="arena">
+  <canvas id="arenaCanvas"></canvas>
+
+  <div id="arenaTop">
+    <div id="arenaTitle">S.R. ARENA</div>
+    <button id="exitArena">EXIT ARENA</button>
+  </div>
+
+  <div id="arenaBottom">
+    <button id="spectatorTest">TEST SPECTATOR VIEW</button>
+  </div>
+
+  <!-- GAME UI -->
+  <div id="gamePanel">
+    <div class="game-heading">MATCH SYSTEM</div>
+
+    <div class="game-box">
+      <div style="display:flex;justify-content:space-between">
         <strong>GAME STATUS</strong>
-        <span id="sr7-status">WAITING</span>
+        <span id="gameStatus">WAITING</span>
       </div>
 
-      <div class="sr7-row" style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;margin-top:12px">
         <span>DRAW PILE</span>
-        <strong id="sr7-draw">--</strong>
-        <span>DISCARD PILE</span>
-        <strong id="sr7-discard">--</strong>
+        <strong id="drawCount">--</strong>
       </div>
 
-      <button class="sr7-button" id="sr7-start" disabled>
+      <div style="display:flex;justify-content:space-between;margin-top:6px">
+        <span>DISCARD PILE</span>
+        <strong id="discardCount">--</strong>
+      </div>
+
+      <button class="primary" id="startMatch" style="width:100%;margin-top:12px">
         START MATCH
       </button>
 
-      <button class="sr7-button secondary" id="sr7-refresh" disabled>
-        REFRESH STATE
+      <button id="refreshGame" style="width:100%;margin-top:6px">
+        REFRESH GAME
       </button>
     </div>
 
-    <div class="sr7-box">
+    <div class="game-box">
       <strong>PLAYERS</strong>
-      <div id="sr7-players">
-        Waiting for connection...
-      </div>
+      <div id="gamePlayers" style="margin-top:9px">Waiting...</div>
     </div>
 
-    <div class="sr7-box">
+    <div class="game-box">
       <strong>YOUR TURN</strong>
-      <p id="sr7-turn">Waiting for match...</p>
+      <p id="turnText">Waiting for match...</p>
+      <div id="targetList"></div>
 
-      <div id="sr7-targets">
-        Connect to a room first.
-      </div>
-
-      <button class="sr7-button" id="sr7-fire" disabled>
+      <button class="primary" id="fireButton" style="width:100%;margin-top:10px" disabled>
         LOCK TARGET & REVEAL CARD
       </button>
 
-      <div class="sr7-muted">
-        Once submitted, your target cannot be changed.
+      <div class="muted" style="margin-top:7px">
+        Target selection is final. It cannot be changed after locking.
       </div>
     </div>
 
-    <div class="sr7-box">
+    <div class="game-box">
       <strong>LAST REVEALED CARD</strong>
-      <div class="sr7-card" id="sr7-card">
-        ---
-      </div>
-      <p id="sr7-effect" class="sr7-status"></p>
+      <div class="card-display" id="lastCard">---</div>
+      <div id="cardEffect" class="status"></div>
     </div>
 
-    <div class="sr7-box">
+    <div class="game-box">
       <strong>EVENT LOG</strong>
-      <div id="sr7-events"></div>
+      <div id="eventLog" class="muted" style="margin-top:8px"></div>
     </div>
 
+    <div class="status" id="gameMessage"></div>
   </div>
 </div>
 
+
+<!-- ================= APPLICATION ================= -->
+
 <script type="module">
+
+import * as THREE from
+  "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
 import { createClient } from
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-/* KEEP YOUR EXISTING PROJECT URL AND PUBLIC PUBLISHABLE KEY */
-const SR7_URL =
+
+/* =========================================
+   SUPABASE CONFIGURATION
+========================================= */
+
+const SUPABASE_URL =
   "https://cfgduyxvyrcpgtpndvks.supabase.co";
 
-const SR7_KEY =
-  "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
+const SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_FtGRD3__0y6LPr6sShiilQ_VZ7QFlVG";
 
-const db = createClient(SR7_URL, SR7_KEY);
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
 
-const $ = id => document.getElementById("sr7-" + id);
 
-let roomId = null;
+/* =========================================
+   GLOBAL STATE
+========================================= */
+
+let session = null;
 let userId = null;
-let gameState = null;
+
+let currentRoom = null;
+let currentRoomCode = null;
+let isHost = false;
+
+let currentGame = null;
 let selectedTarget = null;
-let busy = false;
-let refreshTimer = null;
+let targetLocked = false;
+let actionBusy = false;
 
-function message(text) {
-  $("message").textContent = text;
+let lobbyTimer = null;
+let gameTimer = null;
+
+let scene = null;
+let camera = null;
+let renderer = null;
+let animationFrame = null;
+
+let spectatorMode = false;
+let currentSeat = 0;
+
+
+/* =========================================
+   SHORTCUTS
+========================================= */
+
+const el = id => document.getElementById(id);
+
+function lobbyMessage(text) {
+  el("lobbyStatus").textContent = text;
 }
 
-function setBusy(value) {
-  busy = value;
-  $("fire").disabled =
-    value || !selectedTarget || !isMyTurn();
-  $("start").disabled =
-    value || !roomId || !gameState ||
-    gameState.status === "active";
+function gameMessage(text) {
+  el("gameMessage").textContent = text;
 }
 
-function isMyTurn() {
-  return !!gameState &&
-    gameState.status === "active" &&
-    gameState.current_turn_user_id === userId;
+function playerName() {
+  return el("playerName").value.trim() || "PLAYER";
 }
 
-async function getSession() {
-  const { data, error } = await db.auth.getSession();
+async function ensureSession() {
+  const { data, error } = await supabase.auth.getSession();
 
   if (error) throw error;
 
-  if (data.session) return data.session;
+  if (data.session) {
+    session = data.session;
+  } else {
+    const result = await supabase.auth.signInAnonymously();
 
-  const { data: authData, error: authError } =
-    await db.auth.signInAnonymously();
+    if (result.error) throw result.error;
 
-  if (authError) throw authError;
+    session = result.data.session;
+  }
 
-  return authData.session;
+  userId = session.user.id;
+  return session;
 }
 
-async function rpc(name, args) {
-  const { data, error } = await db.rpc(name, args);
+async function callRPC(name, args) {
+  const { data, error } = await supabase.rpc(name, args);
 
   if (error) throw error;
 
   return data;
 }
 
-async function connectRoom() {
+
+/* =========================================
+   ROOM SYSTEM
+========================================= */
+
+async function createRoom() {
   try {
-    message("Connecting...");
+    await ensureSession();
 
-    const session = await getSession();
-    userId = session.user.id;
+    lobbyMessage("CREATING ROOM...");
 
-    const code = $("room-code").value
-      .trim()
-      .toUpperCase();
+    const result = await callRPC("sr_create_room", {
+      p_player_name: playerName()
+    });
+
+    let room = null;
+
+    if (result && result.room_id) {
+      const { data } = await supabase
+        .from("sr_rooms")
+        .select("id,room_code,host_user_id")
+        .eq("id", result.room_id)
+        .maybeSingle();
+
+      room = data;
+    }
+
+    if (!room) {
+      const { data, error } = await supabase
+        .from("sr_rooms")
+        .select("id,room_code,host_user_id")
+        .eq("host_user_id", userId)
+        .order("created_at", { ascending:false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+      room = data;
+    }
+
+    if (!room) throw new Error("Room could not be located.");
+
+    await setRoom(room);
+
+    lobbyMessage("ROOM CREATED SUCCESSFULLY.");
+
+  } catch (error) {
+    lobbyMessage("CREATE ERROR: " + error.message);
+  }
+}
+
+async function joinRoom() {
+  try {
+    await ensureSession();
+
+    const code = el("joinCode").value.trim().toUpperCase();
 
     if (!code) throw new Error("Enter a room code.");
 
-    const { data: room, error } = await db
+    lobbyMessage("JOINING ROOM...");
+
+    await callRPC("sr_join_room", {
+      p_room_code: code,
+      p_player_name: playerName()
+    });
+
+    const { data: room, error } = await supabase
       .from("sr_rooms")
-      .select("id, room_code")
+      .select("id,room_code,host_user_id")
       .eq("room_code", code)
       .single();
 
     if (error) throw error;
 
-    roomId = room.id;
+    await setRoom(room);
 
-    // Verify actual membership.
-    const { data: member, error: memberError } =
-      await db
-        .from("sr_room_players")
-        .select("user_id")
-        .eq("room_id", roomId)
-        .eq("user_id", userId)
-        .maybeSingle();
-
-    if (memberError) throw memberError;
-
-    if (!member) {
-      throw new Error(
-        "This account is not a member of that room. Join it in the lobby first."
-      );
-    }
-
-    $("connection").textContent =
-      "CONNECTED // " + room.room_code;
-
-    $("refresh").disabled = false;
-
-    await refreshState();
-
-    if (refreshTimer) clearInterval(refreshTimer);
-
-    refreshTimer = setInterval(() => {
-      refreshState().catch(() => {});
-    }, 2500);
-
-    message("Room connected successfully.");
+    lobbyMessage("JOINED ROOM SUCCESSFULLY.");
 
   } catch (error) {
-    message("CONNECTION ERROR: " + error.message);
+    lobbyMessage("JOIN ERROR: " + error.message);
   }
 }
 
-async function startMatch() {
-  if (!roomId || busy) return;
+async function setRoom(room) {
+  currentRoom = room.id;
+  currentRoomCode = room.room_code;
+  isHost = room.host_user_id === userId;
 
-  try {
-    setBusy(true);
-    message("Starting match...");
+  el("roomInfo").style.display = "block";
+  el("roomCode").textContent = currentRoomCode;
 
-    await rpc("sr_v7_start_match", {
-      p_room_id: roomId
-    });
+  await refreshPlayers();
 
-    await refreshState();
+  if (lobbyTimer) clearInterval(lobbyTimer);
 
-    message("MATCH STARTED.");
-
-  } catch (error) {
-    message("START ERROR: " + error.message);
-  } finally {
-    setBusy(false);
-  }
+  lobbyTimer = setInterval(() => {
+    refreshPlayers().catch(() => {});
+  }, 3000);
 }
 
-async function refreshState() {
-  if (!roomId) return;
+async function refreshPlayers() {
+  if (!currentRoom) return;
 
-  const state = await rpc("sr_v7_get_state", {
-    p_room_id: roomId
-  });
+  const { data, error } = await supabase
+    .from("sr_room_players")
+    .select("user_id,player_name,seat,joined_at")
+    .eq("room_id", currentRoom)
+    .order("seat", { ascending:true });
 
-  gameState = state;
+  if (error) throw error;
 
-  renderState();
-}
+  el("playerCount").textContent =
+    (data?.length || 0) + " / 4";
 
-function renderState() {
-  if (!gameState) return;
+  el("playerList").innerHTML = "";
 
-  $("status").textContent =
-    gameState.status.toUpperCase();
-
-  $("draw").textContent = gameState.draw_count;
-  $("discard").textContent = gameState.discard_count;
-
-  $("players").innerHTML = "";
-
-  for (const player of gameState.players) {
-    const div = document.createElement("div");
-
-    div.className = "sr7-player";
-
-    if (player.user_id === gameState.current_turn_user_id) {
-      div.classList.add("current");
-    }
-
-    if (player.eliminated || player.hp <= 0) {
-      div.classList.add("dead");
-    }
+  for (const player of data || []) {
+    const row = document.createElement("div");
+    row.className = "player-row";
 
     const name = document.createElement("strong");
     name.textContent =
       player.player_name +
       (player.user_id === userId ? " (YOU)" : "");
 
-    const hp = document.createElement("span");
-    hp.textContent =
-      player.eliminated ? "ELIMINATED" : player.hp + " HP";
+    const seat = document.createElement("span");
+    seat.textContent = "SEAT " + (player.seat + 1);
 
-    div.append(name, hp);
-    $("players").appendChild(div);
+    row.append(name, seat);
+    el("playerList").appendChild(row);
   }
 
-  if (gameState.status === "completed") {
-    $("turn").textContent =
-      gameState.winner_user_id === userId
+  const me = (data || []).find(p => p.user_id === userId);
+
+  if (me) currentSeat = Number(me.seat) || 0;
+}
+
+async function copyRoomCode() {
+  if (!currentRoomCode) return;
+
+  try {
+    await navigator.clipboard.writeText(currentRoomCode);
+    lobbyMessage("ROOM CODE COPIED.");
+  } catch {
+    lobbyMessage("COPY FAILED. CODE: " + currentRoomCode);
+  }
+}
+
+
+/* =========================================
+   THREE.JS ARENA
+========================================= */
+
+function material(color, roughness = 0.85) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness
+  });
+}
+
+function addBox(parent, x, y, z, sx, sy, sz, color) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(sx, sy, sz),
+    material(color)
+  );
+
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+
+  return mesh;
+}
+
+function graffitiTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 512;
+
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#171717";
+  ctx.fillRect(0, 0, 1024, 512);
+
+  const colors = [
+    "#d92d32",
+    "#e7bd2f",
+    "#287ec5",
+    "#389b58"
+  ];
+
+  for (let i = 0; i < 100; i++) {
+    ctx.save();
+
+    ctx.translate(
+      Math.random() * 1024,
+      Math.random() * 512
+    );
+
+    ctx.rotate((Math.random() - 0.5) * 1.5);
+
+    ctx.strokeStyle =
+      colors[Math.floor(Math.random() * colors.length)];
+
+    ctx.lineWidth = 2 + Math.random() * 13;
+
+    ctx.beginPath();
+    ctx.moveTo(-80, 0);
+    ctx.lineTo(Math.random() * 180, Math.random() * 80);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  const words = ["S.R.", "NO RULES", "STATIC", "VOID"];
+
+  for (let i = 0; i < 12; i++) {
+    ctx.save();
+
+    ctx.translate(
+      Math.random() * 900,
+      Math.random() * 450
+    );
+
+    ctx.rotate((Math.random() - 0.5) * 0.35);
+
+    ctx.font = "bold 50px Arial";
+    ctx.fillStyle =
+      colors[Math.floor(Math.random() * colors.length)];
+
+    ctx.fillText(
+      words[Math.floor(Math.random() * words.length)],
+      0, 0
+    );
+
+    ctx.restore();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  return texture;
+}
+
+function createChair(parent, x, z, rotation) {
+  const chair = new THREE.Group();
+
+  addBox(chair, 0, 0.65, 0, 0.85, 0.15, 0.8, "#292929");
+  addBox(chair, 0, 1.25, -0.32, 0.85, 1.1, 0.14, "#343434");
+
+  for (const dx of [-0.3, 0.3]) {
+    for (const dz of [-0.28, 0.28]) {
+      addBox(chair, dx, 0.3, dz, 0.09, 0.6, 0.09, "#555555");
+    }
+  }
+
+  chair.position.set(x, 0, z);
+  chair.rotation.y = rotation;
+  parent.add(chair);
+}
+
+function createCharacter(parent, x, z, rotation, type) {
+  const person = new THREE.Group();
+
+  const skinColors = ["#b77b56","#e0b28b","#79523e","#d09a70"];
+  const outfitColors = ["#252525","#3c3330","#293b3e","#51402e"];
+  const accentColors = ["#d62d32","#d9b72d","#267dc3","#3c9c58"];
+
+  const skin = skinColors[type % 4];
+  const outfit = outfitColors[type % 4];
+  const accent = accentColors[type % 4];
+
+  addBox(person, 0, 1.05, 0, 0.8, 0.9, 0.42, outfit);
+  addBox(person, 0, 1.5, 0, 0.84, 0.12, 0.44, accent);
+
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.29, 12, 10),
+    material(skin)
+  );
+
+  head.position.y = 1.85;
+  person.add(head);
+
+  // Randomized face-covering style.
+  const helmetType = type % 3;
+
+  if (helmetType === 0) {
+    const helmet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 12, 8),
+      material("#202020")
+    );
+    helmet.scale.y = 0.75;
+    helmet.position.y = 2.0;
+    person.add(helmet);
+
+    addBox(person, 0, 1.88, 0.28, 0.42, 0.12, 0.08, accent);
+
+  } else if (helmetType === 1) {
+    const helmet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.35, 12, 8),
+      material("#3b3b3b")
+    );
+    helmet.scale.y = 0.8;
+    helmet.position.y = 2.02;
+    person.add(helmet);
+
+    addBox(person, 0, 1.9, 0.3, 0.43, 0.14, 0.08, "#111111");
+
+  } else {
+    addBox(person, 0, 1.88, 0.28, 0.48, 0.48, 0.16, "#777777");
+    addBox(person, 0, 1.88, 0.38, 0.3, 0.08, 0.03, "#202020");
+  }
+
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.8, 0.22),
+      material(outfit)
+    );
+
+    arm.position.set(side * 0.52, 1.05, 0);
+    arm.rotation.z = side * -0.12;
+    person.add(arm);
+
+    const leg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.25, 0.85, 0.3),
+      material("#222222")
+    );
+
+    leg.position.set(side * 0.2, 0.38, 0);
+    person.add(leg);
+  }
+
+  person.position.set(x, 0, z);
+  person.rotation.y = rotation;
+  parent.add(person);
+}
+
+function buildArena() {
+  const canvas = el("arenaCanvas");
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color("#090909");
+
+  scene.fog = new THREE.Fog("#090909", 12, 27);
+
+  camera = new THREE.PerspectiveCamera(
+    70,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    100
+  );
+
+  renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias:true
+  });
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 2)
+  );
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+
+  renderer.shadowMap.enabled = true;
+
+  scene.add(new THREE.HemisphereLight("#ffffff","#292929",2));
+
+  const light = new THREE.DirectionalLight("#ffffff",2);
+  light.position.set(3,8,5);
+  scene.add(light);
+
+  // Floor and ceiling.
+  addBox(scene,0,-0.18,0,14,0.35,14,"#151515");
+  addBox(scene,0,5.1,0,14,0.2,14,"#101010");
+
+  const wallTexture = graffitiTexture();
+
+  const wallMaterial = new THREE.MeshStandardMaterial({
+    map:wallTexture,
+    roughness:1
+  });
+
+  const walls = [
+    [0,2.5,-7,14,5,0.2],
+    [0,2.5,7,14,5,0.2],
+    [-7,2.5,0,0.2,5,14],
+    [7,2.5,0,0.2,5,14]
+  ];
+
+  for (const [x,y,z,sx,sy,sz] of walls) {
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(sx,sy,sz),
+      wallMaterial
+    );
+
+    wall.position.set(x,y,z);
+    scene.add(wall);
+  }
+
+  // Center table.
+  addBox(scene,0,1.05,0,3.1,0.22,3.1,"#292929");
+  addBox(scene,0,0.52,0,0.35,0.95,0.35,"#444444");
+
+  // Four fixed chairs.
+  const positions = [
+    [0,3.0,Math.PI],
+    [0,-3.0,0],
+    [3.0,0,-Math.PI/2],
+    [-3.0,0,Math.PI/2]
+  ];
+
+  positions.forEach(([x,z,rot]) => {
+    createChair(scene,x,z,rot);
+  });
+
+  // Four character appearance types, one each.
+  const types = [0,1,2,3];
+
+  for (let i = types.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [types[i],types[j]] = [types[j],types[i]];
+  }
+
+  const characterPositions = [
+    [0,4.15,Math.PI],
+    [0,-4.15,0],
+    [4.15,0,-Math.PI/2],
+    [-4.15,0,Math.PI/2]
+  ];
+
+  characterPositions.forEach(([x,z,rot],i) => {
+    createCharacter(scene,x,z,rot,types[i]);
+  });
+
+  setFirstPersonCamera();
+
+  window.addEventListener("resize", resizeArena);
+
+  animateArena();
+}
+
+function setFirstPersonCamera() {
+  const views = [
+    {p:[0,2.25,2.55],t:[0,1.2,0]},
+    {p:[0,2.25,-2.55],t:[0,1.2,0]},
+    {p:[2.55,2.25,0],t:[0,1.2,0]},
+    {p:[-2.55,2.25,0],t:[0,1.2,0]}
+  ];
+
+  const view = views[currentSeat % 4];
+
+  camera.position.set(...view.p);
+  camera.lookAt(...view.t);
+
+  spectatorMode = false;
+}
+
+function setSpectatorCamera() {
+  camera.position.set(0,6.25,5.5);
+  camera.lookAt(0,0,0);
+  spectatorMode = true;
+}
+
+function resizeArena() {
+  if (!camera || !renderer) return;
+
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+}
+
+function animateArena() {
+  animationFrame = requestAnimationFrame(animateArena);
+
+  if (renderer && scene && camera) {
+    renderer.render(scene,camera);
+  }
+}
+
+function stopArena() {
+  if (animationFrame) {
+    cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+  }
+
+  if (renderer) {
+    renderer.dispose();
+    renderer = null;
+  }
+
+  if (scene) {
+    scene.traverse(object => {
+      if (object.geometry) object.geometry.dispose();
+
+      if (object.material) {
+        const materials = Array.isArray(object.material)
+          ? object.material
+          : [object.material];
+
+        materials.forEach(m => m.dispose());
+      }
+    });
+  }
+
+  scene = null;
+  camera = null;
+
+  window.removeEventListener("resize",resizeArena);
+}
+
+
+/* =========================================
+   ENTER / EXIT ARENA
+========================================= */
+
+async function enterArena() {
+  if (!currentRoom) {
+    lobbyMessage("CREATE OR JOIN A ROOM FIRST.");
+    return;
+  }
+
+  await ensureSession();
+  await refreshPlayers();
+
+  el("arena").style.display = "block";
+
+  buildArena();
+
+  await refreshGameState();
+
+  if (gameTimer) clearInterval(gameTimer);
+
+  gameTimer = setInterval(() => {
+    refreshGameState().catch(() => {});
+  },2500);
+}
+
+function exitArena() {
+  el("arena").style.display = "none";
+
+  if (gameTimer) {
+    clearInterval(gameTimer);
+    gameTimer = null;
+  }
+
+  stopArena();
+}
+
+
+/* =========================================
+   MULTIPLAYER GAME ENGINE CLIENT
+========================================= */
+
+function isMyTurn() {
+  return !!currentGame &&
+    currentGame.status === "active" &&
+    currentGame.current_turn_user_id === userId;
+}
+
+async function startMatch() {
+  if (!currentRoom || actionBusy) return;
+
+  try {
+    actionBusy = true;
+    el("startMatch").disabled = true;
+
+    gameMessage("STARTING MATCH...");
+
+    await callRPC("sr_v7_start_match", {
+      p_room_id:currentRoom
+    });
+
+    await refreshGameState();
+
+    gameMessage("MATCH STARTED.");
+
+  } catch (error) {
+    gameMessage("START ERROR: " + error.message);
+  } finally {
+    actionBusy = false;
+    renderGame();
+  }
+}
+
+async function refreshGameState() {
+  if (!currentRoom) return;
+
+  try {
+    const state = await callRPC("sr_v7_get_state", {
+      p_room_id:currentRoom
+    });
+
+    currentGame = state;
+
+    renderGame();
+
+  } catch (error) {
+    if (
+      !error.message.toLowerCase().includes("not started")
+    ) {
+      gameMessage(error.message);
+    }
+
+    currentGame = null;
+    renderGame();
+  }
+}
+
+function renderGame() {
+  if (!currentGame) {
+    el("gameStatus").textContent = "WAITING";
+    el("drawCount").textContent = "--";
+    el("discardCount").textContent = "--";
+    el("gamePlayers").textContent = "Waiting for match...";
+    el("turnText").textContent = "Waiting for match...";
+    el("targetList").innerHTML = "";
+    el("startMatch").disabled = !isHost || actionBusy;
+    el("fireButton").disabled = true;
+    return;
+  }
+
+  el("gameStatus").textContent =
+    currentGame.status.toUpperCase();
+
+  el("drawCount").textContent =
+    currentGame.draw_count;
+
+  el("discardCount").textContent =
+    currentGame.discard_count;
+
+  el("lastCard").textContent =
+    currentGame.last_card || "---";
+
+  el("cardEffect").textContent =
+    currentGame.last_card
+      ? "CARD REVEALED: " + currentGame.last_card
+      : "";
+
+  el("startMatch").style.display =
+    isHost ? "block" : "none";
+
+  el("startMatch").disabled =
+    actionBusy || currentGame.status === "active";
+
+  el("gamePlayers").innerHTML = "";
+
+  for (const p of currentGame.players) {
+    const row = document.createElement("div");
+
+    row.className = "game-player";
+
+    if (p.user_id === currentGame.current_turn_user_id) {
+      row.classList.add("current");
+    }
+
+    if (p.eliminated || p.hp <= 0) {
+      row.classList.add("dead");
+    }
+
+    const name = document.createElement("strong");
+    name.textContent =
+      p.player_name +
+      (p.user_id === userId ? " (YOU)" : "");
+
+    const hp = document.createElement("span");
+    hp.textContent =
+      p.eliminated ? "ELIMINATED" : p.hp + " HP";
+
+    row.append(name,hp);
+    el("gamePlayers").appendChild(row);
+  }
+
+  if (currentGame.status === "completed") {
+    el("turnText").textContent =
+      currentGame.winner_user_id === userId
         ? "YOU WIN."
         : "MATCH COMPLETED.";
 
   } else if (isMyTurn()) {
-    $("turn").textContent = "YOUR TURN.";
+    el("turnText").textContent = "YOUR TURN.";
+
   } else {
-    const current = gameState.players.find(
-      p => p.user_id === gameState.current_turn_user_id
+    const current = currentGame.players.find(
+      p => p.user_id === currentGame.current_turn_user_id
     );
 
-    $("turn").textContent =
+    el("turnText").textContent =
       current
         ? "WAITING FOR " + current.player_name
         : "WAITING...";
   }
 
-  $("card").textContent =
-    gameState.last_card || "---";
-
-  $("effect").textContent =
-    gameState.last_card
-      ? "Last card revealed: " + gameState.last_card
-      : "";
-
   renderTargets();
   renderEvents();
-
-  $("start").disabled =
-    busy || gameState.status === "active";
-
-  $("fire").disabled =
-    busy || !selectedTarget || !isMyTurn();
 }
 
 function renderTargets() {
-  $("targets").innerHTML = "";
+  const container = el("targetList");
+  container.innerHTML = "";
 
   if (!isMyTurn()) {
-    $("targets").textContent =
-      "You can select a target when it is your turn.";
-    selectedTarget = null;
+    container.textContent = "Waiting for your turn.";
+    el("fireButton").disabled = true;
     return;
   }
 
-  for (const player of gameState.players) {
-    if (player.eliminated || player.hp <= 0) continue;
+  if (targetLocked) {
+    const locked = currentGame.players.find(
+      p => p.user_id === selectedTarget
+    );
+
+    container.textContent =
+      "LOCKED TARGET: " +
+      (locked ? locked.player_name : "UNKNOWN");
+
+    el("fireButton").disabled = actionBusy;
+    return;
+  }
+
+  for (const p of currentGame.players) {
+    if (p.eliminated || p.hp <= 0) continue;
 
     const button = document.createElement("button");
-    button.className = "sr7-target";
-
-    if (selectedTarget === player.user_id) {
-      button.classList.add("selected");
-    }
+    button.className = "target-button";
 
     button.textContent =
-      player.player_name +
-      " // " + player.hp + " HP";
+      p.player_name + " // " + p.hp + " HP";
 
     button.onclick = () => {
-      if (busy) return;
+      if (actionBusy || targetLocked) return;
 
-      selectedTarget = player.user_id;
+      selectedTarget = p.user_id;
+      targetLocked = true;
+
       renderTargets();
-
-      $("fire").disabled = false;
     };
 
-    $("targets").appendChild(button);
+    container.appendChild(button);
   }
+
+  el("fireButton").disabled = !selectedTarget || actionBusy;
 }
 
 function renderEvents() {
-  const events = gameState.recent_events || [];
+  const container = el("eventLog");
+  container.innerHTML = "";
 
-  $("events").innerHTML = "";
+  const events = currentGame.recent_events || [];
 
   for (const event of events) {
     const line = document.createElement("div");
 
-    line.style.padding = "7px";
+    line.style.padding = "7px 0";
     line.style.borderBottom = "1px solid #333";
 
     line.textContent =
       event.type +
       (event.card ? " // " + event.card : "");
 
-    $("events").appendChild(line);
+    container.appendChild(line);
   }
 }
 
-async function fire() {
-  if (!isMyTurn() || !selectedTarget || busy) return;
-
-  const target = selectedTarget;
+async function fireCard() {
+  if (
+    !isMyTurn() ||
+    !selectedTarget ||
+    !targetLocked ||
+    actionBusy
+  ) return;
 
   try {
-    setBusy(true);
+    actionBusy = true;
+    el("fireButton").disabled = true;
 
-    // Lock target locally while the server processes the action.
-    $("fire").textContent = "PROCESSING...";
-    message("Target locked. Resolving card...");
+    gameMessage("TARGET LOCKED. RESOLVING CARD...");
 
-    await rpc("sr_v7_fire", {
-      p_room_id: roomId,
-      p_target_user_id: target
+    await callRPC("sr_v7_fire", {
+      p_room_id:currentRoom,
+      p_target_user_id:selectedTarget
     });
 
     selectedTarget = null;
+    targetLocked = false;
 
-    await refreshState();
+    await refreshGameState();
 
-    message("CARD RESOLVED.");
+    gameMessage("CARD RESOLVED.");
 
   } catch (error) {
-    message("ACTION ERROR: " + error.message);
-  } finally {
-    $("fire").textContent =
-      "LOCK TARGET & REVEAL CARD";
+    gameMessage("ACTION ERROR: " + error.message);
 
-    setBusy(false);
-    renderState();
+    // Keep the target locked after an error.
+    // The player must refresh and inspect the game state.
+  } finally {
+    actionBusy = false;
+    renderGame();
   }
 }
 
-$("connect").addEventListener("click", connectRoom);
-$("start").addEventListener("click", startMatch);
-$("refresh").addEventListener("click", () => {
-  refreshState().catch(e => message(e.message));
+
+/* =========================================
+   BUTTON CONNECTIONS
+========================================= */
+
+el("createRoom").addEventListener("click",createRoom);
+el("joinRoom").addEventListener("click",joinRoom);
+
+el("refreshPlayers").addEventListener("click",() => {
+  refreshPlayers().catch(e => lobbyMessage(e.message));
 });
-$("fire").addEventListener("click", fire);
 
-$("close").addEventListener("click", () => {
-  $("panel").style.display = "none";
+el("copyCode").addEventListener("click",copyRoomCode);
+
+el("enterArena").addEventListener("click",() => {
+  enterArena().catch(e => lobbyMessage(e.message));
 });
 
-window.SR7_OPEN_GAME = () => {
-  $("panel").style.display = "block";
-};
+el("exitArena").addEventListener("click",exitArena);
 
-console.log("S.R. PART 7B INITIALIZED");
+el("spectatorTest").addEventListener("click",() => {
+  if (!camera) return;
+
+  if (spectatorMode) {
+    setFirstPersonCamera();
+    el("spectatorTest").textContent = "TEST SPECTATOR VIEW";
+  } else {
+    setSpectatorCamera();
+    el("spectatorTest").textContent = "RETURN TO PLAYER VIEW";
+  }
+});
+
+el("startMatch").addEventListener("click",startMatch);
+
+el("refreshGame").addEventListener("click",() => {
+  refreshGameState().catch(e => gameMessage(e.message));
+});
+
+el("fireButton").addEventListener("click",fireCard);
+
+
+/* =========================================
+   INITIALIZATION
+========================================= */
+
+async function initialize() {
+  try {
+    await ensureSession();
+
+    lobbyMessage("SUPABASE CLIENT INITIALIZED.");
+
+    console.log("S.R. PART 7 COMPLETE CLIENT INITIALIZED");
+
+  } catch (error) {
+    lobbyMessage("INITIALIZATION ERROR: " + error.message);
+    console.error(error);
+  }
+}
+
+initialize();
+
 </script>
-</body>
-</html>
-
 </body>
 </html>
