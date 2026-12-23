@@ -238,7 +238,7 @@ async function refreshPlayers() {
   try {
     const { data, error } = await db
       .from("sr_room_players")
-      .select("player_name, created_at")
+      .select("player_name")
       .eq("room_id", currentRoomId)
       .order("created_at", { ascending: true });
 
