@@ -1,1 +1,176 @@
-
+@@ -1,175 +1 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Skinnasi Card Deduction</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(circle,#14241e 0%,#0d0f12 100%);color:#f8fafc;font-family:-apple-system,sans-serif;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(0,0,0,.6);border-bottom:1px solid rgba(255,255,255,.1)}
+.title{font-weight:800;color:#eab308;font-size:1.05rem}
+.btn{padding:8px 14px;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.88rem}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-gold{background:#eab308;color:#000}
+.btn-red{background:#dc2626;color:#fff;box-shadow:0 4px 15px rgba(220,38,38,.4)}
+.btn-out{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);color:#fff}
+main{flex:1;display:flex;flex-direction:column;max-width:960px;width:100%;margin:0 auto;padding:12px;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:768px){.grid{grid-template-columns:repeat(2,1fr)}}
+.pcard{background:rgba(15,23,42,.9);border:2px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;min-height:110px}
+.pcard.act{border-color:#eab308;box-shadow:0 0 15px rgba(234,179,8,.3)}
+.pcard.tgt{border-color:#dc2626;background:rgba(69,10,10,.7);box-shadow:0 0 18px rgba(220,38,38,.6)}
+.pcard.dead{opacity:.35;filter:grayscale(1)}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+.badge{font-size:.68rem;padding:2px 6px;border-radius:4px;font-weight:800}
+.b-turn{background:#eab308;color:#000}.b-lock{background:#475569;color:#fff}.b-shot{background:#dc2626;color:#fff}
+.hp{font-size:1.05rem;margin:6px 0;min-height:22px}
+.slot{padding:4px;background:rgba(0,0,0,.45);border-radius:6px;text-align:center;font-size:.75rem;color:#94a3b8;border:1px dashed rgba(255,255,255,.2)}
+.stage{display:flex;flex-direction:column;align-items:center;background:rgba(0,0,0,.4);border-radius:14px;border:1px solid rgba(255,255,255,.1);padding:14px;gap:12px}
+.banner{font-size:.96rem;font-weight:700;text-align:center;color:#eab308}
+.cbox{width:100px;height:140px;perspective:1000px}
+.card{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .5s}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.25)}
+.back{background:repeating-linear-gradient(45deg,#1e293b,#1e293b 8px,#0f172a 8px,#0f172a 16px);color:#eab308;font-size:1.8rem}
+.front{background:#f8fafc;color:#0f172a;transform:rotateY(180deg);text-align:center;padding:6px}
+.front.red{color:#dc2626}.front.spec{background:linear-gradient(135deg,#fef08a,#fde047);color:#854d0e;border-color:#eab308}
+.cval{font-size:1.8rem;font-weight:900}.ctag{font-size:.78rem;font-weight:800;margin-top:6px;padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.08)}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+.logs{flex:1;min-height:110px;max-height:170px;background:rgba(0,0,0,.65);border-radius:10px;padding:10px;overflow-y:auto;font-size:.82rem;display:flex;flex-direction:column;gap:4px}
+.l-red{color:#f87171}.l-gold{color:#facc15}.l-green{color:#4ade80}.l-mut{color:#94a3b8}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}
+.mbox{background:#1e293b;border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:20px;max-width:400px;width:100%}
+.mbox input{width:100%;padding:8px 10px;margin:4px 0 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="title">🃏 Skinnasi Deduction</div>
+  <div style="display:flex;align-items:center;gap:10px;font-size:.85rem;color:#94a3b8">
+    <span>Deck: <strong id="dc" style="color:#fff">55</strong></span>
+    <button class="btn btn-out" style="padding:5px 10px" onclick="document.getElementById('modal').style.display='flex'">Restart</button>
+  </div>
+</header>
+<main>
+  <div class="grid" id="pgrid"></div>
+  <div class="stage">
+    <div class="banner" id="banner">Welcome to Skinnasi Table</div>
+    <div class="cbox"><div class="card" id="acard"><div class="face back">⚡</div><div class="face front" id="cfront"><div class="cval" id="cval">♠A</div><div class="ctag" id="ctag">Blank</div></div></div></div>
+    <div class="ctrls" id="ctrls"></div>
+  </div>
+  <div class="logs" id="logs"></div>
+</main>
+<div class="modal" id="modal">
+  <div class="mbox">
+    <h3 style="color:#eab308;margin-bottom:12px">🎲 Player Setup</h3>
+    <input id="n0" value="Player 1"><input id="n1" value="Player 2"><input id="n2" value="Player 3"><input id="n3" value="Player 4">
+    <p style="font-size:.75rem;color:#94a3b8;margin-bottom:12px">55-Card Deck: 20 Black (Blank), 20 Red (Live -1 HP), 15 JQK/Jokers (+1 HP).</p>
+    <button class="btn btn-gold" style="width:100%;padding:12px" onclick="start()">Shuffle &amp; Deal</button>
+  </div>
+</div>
+<script>
+const SFX={c:null,u(){if(!this.c){const A=window.AudioContext||window.webkitAudioContext;if(A)this.c=new A()}if(this.c&&this.c.state==='suspended')this.c.resume()},
+play(f1,f2,t,d){this.u();if(!this.c)return;const n=this.c.currentTime,o=this.c.createOscillator(),g=this.c.createGain();o.type=t;o.frequency.setValueAtTime(f1,n);o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(.4,n);g.gain.exponentialRampToValueAtTime(.01,n+d);o.connect(g);g.connect(this.c.destination);o.start(n);o.stop(n+d)}};
+let S={p:[],d:[],ph:'SETUP',t:0,st:0,tgt:null};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function mkDeck(){
+  const suits=[['♠',0],['♣',0],['♥',1],['♦',1]],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];let d=[];
+  for(let [s,r] of suits)for(let k of ranks){
+    let tp=['J','Q','K'].includes(k)?'SP':(r?'RD':'BK'),lb=tp==='SP'?'Heal +1':(tp==='RD'?'Live -1':'Blank');
+    d.push({v:s+k,tp,lb,red:r});
+  }
+  d.push({v:'🃏Red Joker',tp:'SP',lb:'Joker +1',red:1},{v:'🃏Blk Joker',tp:'SP',lb:'Joker +1',red:0},{v:'🃏Wild Joker',tp:'SP',lb:'Joker +1',red:1});
+  return shuf(d);
+}
+function log(m,c=''){const el=document.getElementById('logs'),d=document.createElement('div');d.className=c;d.innerHTML=m;el.prepend(d)}
+function start(){
+  SFX.u();document.getElementById('modal').style.display='none';document.getElementById('logs').innerHTML='';
+  const ic=shuf([{l:'♠ Spade (First Turn)',sp:1},{l:'♥ Heart',sp:0},{l:'♣ Club',sp:0},{l:'♦ Diamond',sp:0}]);
+  S.p=[0,1,2,3].map(i=>({id:i,n:document.getElementById('n'+i).value.trim()||'Player '+(i+1),hp:3,sh:0,al:1,ic:ic[i],lk:0}));
+  S.d=mkDeck();S.ph='SWAP';S.st=0;S.tgt=null;document.getElementById('acard').classList.remove('flip');
+  log('🎲 Match Started! 55 cards shuffled. Each player dealt 1 hidden draw card.','l-gold');render();
+}
+function swap(tid){
+  SFX.u();const a=S.p[S.st],b=S.p[tid];if(b.lk)return;
+  [a.ic,b.ic]=[b.ic,a.ic];log(`🔄 <b>${a.n}</b> swapped hidden card with <b>${b.n}</b>!`,'l-gold');nextSwap();
+}
+function lock(){SFX.u();const a=S.p[S.st];a.lk=1;log(`🗿 <b>${a.n}</b> declared [STAND PAT]!`,'l-mut');nextSwap()}
+function nextSwap(){
+  S.st++;
+  if(S.st>=4){
+    const idx=S.p.findIndex(x=>x.ic.sp);
+    S.p.forEach(x=>log(`🃏 ${x.n} revealed: ${x.ic.l}`,x.ic.sp?'l-gold':'l-mut'));
+    S.t=idx;S.p[idx].sh=1;S.ph='AIM';log(`🔥 <b>${S.p[idx].n}</b> drew the Spade and goes first!`,'l-red');
+  }
+  render();
+}
+function fire(){
+  if(S.ph!=='AIM'||S.tgt===null)return;SFX.u();
+  if(!S.d.length){S.d=mkDeck();log('♻️ Fresh 55-card deck shuffled in!','l-gold')}
+  S.ph='RES';const sh=S.p[S.t],tg=S.p[S.tgt],self=sh.id===tg.id,c=S.d.pop();
+  const cf=document.getElementById('cfront');document.getElementById('cval').textContent=c.v;document.getElementById('ctag').textContent=c.lb;
+  cf.className='face front'+(c.tp==='SP'?' spec':(c.red?' red':''));document.getElementById('acard').classList.add('flip');
+  sh.sh--;
+  setTimeout(()=>{
+    const td=self?'<b>THEMSELVES</b>':`<b>${tg.n}</b>`;
+    if(c.tp==='RD'){
+      SFX.play(220,55,'sawtooth',.3);tg.hp--;
+      log(`💥 <b>${sh.n}</b> targeted ${td} — [${c.v} LIVE]! ${tg.n} -1 HP (${Math.max(0,tg.hp)} left).`,'l-red');
+      if(tg.hp<=0){tg.hp=0;tg.al=0;tg.sh=0;log(`☠️ <b>${tg.n} is ELIMINATED!</b>`,'l-red')}
+    }else if(c.tp==='BK'){
+      SFX.play(600,120,'triangle',.07);
+      if(self){sh.sh+=2;log(`⚡ <b>${sh.n}</b> targeted SELF — [${c.v} BLANK]! Gained <b>+2 bonus charges</b> (${sh.sh} left)!`,'l-green')}
+      else log(`💨 <b>${sh.n}</b> targeted ${td} — [${c.v} BLANK]. Safe.`,'l-mut');
+    }else{
+      SFX.play(440,880,'sine',.25);tg.hp++;
+      if(self){sh.sh+=1;log(`✨ <b>${sh.n}</b> self-drew [${c.v}]! +1 HP (${sh.hp}) & <b>+1 chain charge</b> (${sh.sh} left)!`,'l-gold')}
+      else log(`💖 <b>${sh.n}</b> targeted ${td} — [${c.v}]! ${tg.n} +1 HP (${tg.hp})!`,'l-gold');
+    }
+    render();
+    const al=S.p.filter(x=>x.al);
+    if(al.length<=1){S.ph='OVER';log(`🏆 <b>GAME OVER! Winner: ${al[0]?al[0].n:'None'}!</b>`,'l-gold');render();return}
+    setTimeout(()=>{
+      document.getElementById('acard').classList.remove('flip');S.tgt=null;
+      if(sh.al&&sh.sh>0){S.ph='AIM';log(`⚡ <b>${sh.n}</b> has <b>${sh.sh}</b> charge(s) left!`,'l-gold')}
+      else{for(let i=1;i<=4;i++){const nx=(S.t+i)%4;if(S.p[nx].al){S.t=nx;S.p[nx].sh=1;S.ph='AIM';log(`👉 ${S.p[nx].n}'s turn (1 charge).`,'l-mut');break}}}
+      render();
+    },1400);
+  },300);
+}
+function render(){
+  document.getElementById('dc').textContent=S.d.length;
+  const g=document.getElementById('pgrid');g.innerHTML='';
+  S.p.forEach(p=>{
+    const d=document.createElement('div');
+    d.className='pcard'+(!p.al?' dead':'')+((S.ph==='SWAP'&&p.id===S.st)||((S.ph==='AIM'||S.ph==='RES')&&p.id===S.t&&p.al)?' act':'')+(S.tgt===p.id&&p.al?' tgt':'');
+    if(S.ph==='AIM'&&p.al){d.style.cursor='pointer';d.onclick=()=>{SFX.u();S.tgt=p.id;render()}}
+    let bg=(S.ph==='SWAP'&&p.lk?'<span class="badge b-lock">LOCKED</span>':'')+((S.ph==='AIM'||S.ph==='RES')&&p.id===S.t&&p.al?'<span class="badge b-turn">TURN</span>':'')+(p.sh>0&&p.al?`<span class="badge b-shot">🔥${p.sh}x</span>`:'');
+    let ft=S.ph==='SWAP'?'<div class="slot">🃏 Hidden Card</div>':(S.tgt===p.id&&p.al?`<div class="slot" style="border-color:#dc2626;color:#f87171">🎯 ${p.id===S.t?'Targeting Self':'Locked On'}</div>`:'');
+    d.innerHTML=`<div><div class="phead"><b>${p.n}</b><div>${bg}</div></div><div class="hp">${p.al?'❤️'.repeat(p.hp):'💀 Out'}</div></div>${ft}`;
+    g.appendChild(d);
+  });
+  const bn=document.getElementById('banner'),ct=document.getElementById('ctrls');ct.innerHTML='';
+  if(S.ph==='SWAP'){
+    const a=S.p[S.st];bn.textContent=`[Draw Swap] ${a.n}: Swap hidden card or Stand Pat`;
+    S.p.forEach(x=>{if(x.id!==a.id){const b=document.createElement('button');b.className='btn btn-out';b.disabled=x.lk;b.textContent=x.lk?`${x.n}(Locked)`:`Swap ${x.n}`;b.onclick=()=>swap(x.id);ct.appendChild(b)}});
+    const lb=document.createElement('button');lb.className='btn btn-gold';lb.textContent='🗿 Stand Pat';lb.onclick=lock;ct.appendChild(lb);
+  }else if(S.ph==='AIM'){
+    const sh=S.p[S.t];
+    if(S.tgt===null)bn.textContent=`${sh.n}'s Turn (${sh.sh}x) — Tap a player to target`;
+    else{
+      const tg=S.p[S.tgt],sf=sh.id===tg.id;
+      bn.textContent=sf?`⚠️ ${sh.n} is targeting SELF!`:`🎯 ${sh.n} locked onto ${tg.n}!`;
+      const fb=document.createElement('button');fb.className='btn btn-red';fb.style.cssText='width:100%;max-width:300px;padding:12px;font-size:1rem';
+      fb.textContent=sf?'⚡ Flip Card (Target Self)':`⚡ Flip Card (Target ${tg.n})`;fb.onclick=fire;ct.appendChild(fb);
+    }
+  }else if(S.ph==='RES')bn.textContent='Revealing card...';
+  else if(S.ph==='OVER'){
+    const w=S.p.find(x=>x.al);bn.textContent=`🏆 Winner: ${w?w.n:''}!`;
+    const rb=document.createElement('button');rb.className='btn btn-gold';rb.textContent='Play Again';rb.onclick=()=>document.getElementById('modal').style.display='flex';ct.appendChild(rb);
+  }
+}
+</script>
+</body>
+</html>
