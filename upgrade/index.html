@@ -896,5 +896,579 @@ window.addEventListener("resize",resizeArena);
 
 </script>
 
+ 
+<!-- =========================================
+     S.R. PART 7B — MULTIPLAYER GAME CLIENT
+========================================= -->
+
+<style>
+#sr7-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: none;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at top, #292020, #090909 65%);
+  color: #eee;
+  font-family: Arial, sans-serif;
+  padding: 22px;
+  box-sizing: border-box;
+}
+
+#sr7-panel * { box-sizing: border-box; }
+
+.sr7-wrap {
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+.sr7-title {
+  color: #ff4545;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  border-bottom: 2px solid #ff4545;
+  padding-bottom: 12px;
+}
+
+.sr7-box {
+  background: #171717;
+  border: 1px solid #444;
+  padding: 16px;
+  margin-top: 16px;
+  border-radius: 8px;
+}
+
+.sr7-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sr7-button {
+  background: #a51d1d;
+  color: white;
+  border: 1px solid #ff5555;
+  padding: 13px 18px;
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 5px;
+  margin: 4px;
+}
+
+.sr7-button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.sr7-button.secondary {
+  background: #292929;
+  border-color: #777;
+}
+
+.sr7-input {
+  background: #080808;
+  border: 1px solid #666;
+  color: white;
+  padding: 13px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.sr7-player {
+  display: flex;
+  justify-content: space-between;
+  padding: 13px;
+  background: #222;
+  border-left: 4px solid #777;
+  margin: 7px 0;
+}
+
+.sr7-player.current {
+  border-left-color: #ff4444;
+  background: #382020;
+}
+
+.sr7-player.dead {
+  opacity: .4;
+  text-decoration: line-through;
+}
+
+.sr7-target {
+  width: 100%;
+  text-align: left;
+  background: #252525;
+  color: white;
+  border: 1px solid #555;
+  padding: 15px;
+  margin: 5px 0;
+  cursor: pointer;
+}
+
+.sr7-target.selected {
+  border: 2px solid #ff3333;
+  background: #491b1b;
+}
+
+.sr7-card {
+  font-size: 34px;
+  font-weight: 900;
+  text-align: center;
+  padding: 28px;
+  background: #111;
+  border: 2px solid #777;
+  margin-top: 12px;
+  letter-spacing: 3px;
+}
+
+.sr7-status {
+  color: #ffce65;
+  min-height: 24px;
+  margin-top: 12px;
+  white-space: pre-wrap;
+}
+
+.sr7-muted {
+  color: #999;
+  font-size: 13px;
+}
+</style>
+
+<div id="sr7-panel">
+  <div class="sr7-wrap">
+
+    <div class="sr7-title">S.R. // MATCH SYSTEM</div>
+
+    <div class="sr7-box">
+      <div class="sr7-row">
+        <strong>ROOM CONNECTION</strong>
+        <span id="sr7-connection">NOT CONNECTED</span>
+      </div>
+
+      <input
+        id="sr7-room-code"
+        class="sr7-input"
+        placeholder="ENTER ROOM CODE"
+        maxlength="12"
+      >
+
+      <button class="sr7-button" id="sr7-connect">
+        CONNECT ROOM
+      </button>
+
+      <button class="sr7-button secondary" id="sr7-close">
+        CLOSE
+      </button>
+
+      <div class="sr7-status" id="sr7-message"></div>
+    </div>
+
+    <div class="sr7-box">
+      <div class="sr7-row">
+        <strong>GAME STATUS</strong>
+        <span id="sr7-status">WAITING</span>
+      </div>
+
+      <div class="sr7-row" style="margin-top:12px">
+        <span>DRAW PILE</span>
+        <strong id="sr7-draw">--</strong>
+        <span>DISCARD PILE</span>
+        <strong id="sr7-discard">--</strong>
+      </div>
+
+      <button class="sr7-button" id="sr7-start" disabled>
+        START MATCH
+      </button>
+
+      <button class="sr7-button secondary" id="sr7-refresh" disabled>
+        REFRESH STATE
+      </button>
+    </div>
+
+    <div class="sr7-box">
+      <strong>PLAYERS</strong>
+      <div id="sr7-players">
+        Waiting for connection...
+      </div>
+    </div>
+
+    <div class="sr7-box">
+      <strong>YOUR TURN</strong>
+      <p id="sr7-turn">Waiting for match...</p>
+
+      <div id="sr7-targets">
+        Connect to a room first.
+      </div>
+
+      <button class="sr7-button" id="sr7-fire" disabled>
+        LOCK TARGET & REVEAL CARD
+      </button>
+
+      <div class="sr7-muted">
+        Once submitted, your target cannot be changed.
+      </div>
+    </div>
+
+    <div class="sr7-box">
+      <strong>LAST REVEALED CARD</strong>
+      <div class="sr7-card" id="sr7-card">
+        ---
+      </div>
+      <p id="sr7-effect" class="sr7-status"></p>
+    </div>
+
+    <div class="sr7-box">
+      <strong>EVENT LOG</strong>
+      <div id="sr7-events"></div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+import { createClient } from
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+/* KEEP YOUR EXISTING PROJECT URL AND PUBLIC PUBLISHABLE KEY */
+const SR7_URL =
+  "https://cfgduyxvyrcpgtpndvks.supabase.co";
+
+const SR7_KEY =
+  "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
+
+const db = createClient(SR7_URL, SR7_KEY);
+
+const $ = id => document.getElementById("sr7-" + id);
+
+let roomId = null;
+let userId = null;
+let gameState = null;
+let selectedTarget = null;
+let busy = false;
+let refreshTimer = null;
+
+function message(text) {
+  $("message").textContent = text;
+}
+
+function setBusy(value) {
+  busy = value;
+  $("fire").disabled =
+    value || !selectedTarget || !isMyTurn();
+  $("start").disabled =
+    value || !roomId || !gameState ||
+    gameState.status === "active";
+}
+
+function isMyTurn() {
+  return !!gameState &&
+    gameState.status === "active" &&
+    gameState.current_turn_user_id === userId;
+}
+
+async function getSession() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error) throw error;
+
+  if (data.session) return data.session;
+
+  const { data: authData, error: authError } =
+    await db.auth.signInAnonymously();
+
+  if (authError) throw authError;
+
+  return authData.session;
+}
+
+async function rpc(name, args) {
+  const { data, error } = await db.rpc(name, args);
+
+  if (error) throw error;
+
+  return data;
+}
+
+async function connectRoom() {
+  try {
+    message("Connecting...");
+
+    const session = await getSession();
+    userId = session.user.id;
+
+    const code = $("room-code").value
+      .trim()
+      .toUpperCase();
+
+    if (!code) throw new Error("Enter a room code.");
+
+    const { data: room, error } = await db
+      .from("sr_rooms")
+      .select("id, room_code")
+      .eq("room_code", code)
+      .single();
+
+    if (error) throw error;
+
+    roomId = room.id;
+
+    // Verify actual membership.
+    const { data: member, error: memberError } =
+      await db
+        .from("sr_room_players")
+        .select("user_id")
+        .eq("room_id", roomId)
+        .eq("user_id", userId)
+        .maybeSingle();
+
+    if (memberError) throw memberError;
+
+    if (!member) {
+      throw new Error(
+        "This account is not a member of that room. Join it in the lobby first."
+      );
+    }
+
+    $("connection").textContent =
+      "CONNECTED // " + room.room_code;
+
+    $("refresh").disabled = false;
+
+    await refreshState();
+
+    if (refreshTimer) clearInterval(refreshTimer);
+
+    refreshTimer = setInterval(() => {
+      refreshState().catch(() => {});
+    }, 2500);
+
+    message("Room connected successfully.");
+
+  } catch (error) {
+    message("CONNECTION ERROR: " + error.message);
+  }
+}
+
+async function startMatch() {
+  if (!roomId || busy) return;
+
+  try {
+    setBusy(true);
+    message("Starting match...");
+
+    await rpc("sr_v7_start_match", {
+      p_room_id: roomId
+    });
+
+    await refreshState();
+
+    message("MATCH STARTED.");
+
+  } catch (error) {
+    message("START ERROR: " + error.message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function refreshState() {
+  if (!roomId) return;
+
+  const state = await rpc("sr_v7_get_state", {
+    p_room_id: roomId
+  });
+
+  gameState = state;
+
+  renderState();
+}
+
+function renderState() {
+  if (!gameState) return;
+
+  $("status").textContent =
+    gameState.status.toUpperCase();
+
+  $("draw").textContent = gameState.draw_count;
+  $("discard").textContent = gameState.discard_count;
+
+  $("players").innerHTML = "";
+
+  for (const player of gameState.players) {
+    const div = document.createElement("div");
+
+    div.className = "sr7-player";
+
+    if (player.user_id === gameState.current_turn_user_id) {
+      div.classList.add("current");
+    }
+
+    if (player.eliminated || player.hp <= 0) {
+      div.classList.add("dead");
+    }
+
+    const name = document.createElement("strong");
+    name.textContent =
+      player.player_name +
+      (player.user_id === userId ? " (YOU)" : "");
+
+    const hp = document.createElement("span");
+    hp.textContent =
+      player.eliminated ? "ELIMINATED" : player.hp + " HP";
+
+    div.append(name, hp);
+    $("players").appendChild(div);
+  }
+
+  if (gameState.status === "completed") {
+    $("turn").textContent =
+      gameState.winner_user_id === userId
+        ? "YOU WIN."
+        : "MATCH COMPLETED.";
+
+  } else if (isMyTurn()) {
+    $("turn").textContent = "YOUR TURN.";
+  } else {
+    const current = gameState.players.find(
+      p => p.user_id === gameState.current_turn_user_id
+    );
+
+    $("turn").textContent =
+      current
+        ? "WAITING FOR " + current.player_name
+        : "WAITING...";
+  }
+
+  $("card").textContent =
+    gameState.last_card || "---";
+
+  $("effect").textContent =
+    gameState.last_card
+      ? "Last card revealed: " + gameState.last_card
+      : "";
+
+  renderTargets();
+  renderEvents();
+
+  $("start").disabled =
+    busy || gameState.status === "active";
+
+  $("fire").disabled =
+    busy || !selectedTarget || !isMyTurn();
+}
+
+function renderTargets() {
+  $("targets").innerHTML = "";
+
+  if (!isMyTurn()) {
+    $("targets").textContent =
+      "You can select a target when it is your turn.";
+    selectedTarget = null;
+    return;
+  }
+
+  for (const player of gameState.players) {
+    if (player.eliminated || player.hp <= 0) continue;
+
+    const button = document.createElement("button");
+    button.className = "sr7-target";
+
+    if (selectedTarget === player.user_id) {
+      button.classList.add("selected");
+    }
+
+    button.textContent =
+      player.player_name +
+      " // " + player.hp + " HP";
+
+    button.onclick = () => {
+      if (busy) return;
+
+      selectedTarget = player.user_id;
+      renderTargets();
+
+      $("fire").disabled = false;
+    };
+
+    $("targets").appendChild(button);
+  }
+}
+
+function renderEvents() {
+  const events = gameState.recent_events || [];
+
+  $("events").innerHTML = "";
+
+  for (const event of events) {
+    const line = document.createElement("div");
+
+    line.style.padding = "7px";
+    line.style.borderBottom = "1px solid #333";
+
+    line.textContent =
+      event.type +
+      (event.card ? " // " + event.card : "");
+
+    $("events").appendChild(line);
+  }
+}
+
+async function fire() {
+  if (!isMyTurn() || !selectedTarget || busy) return;
+
+  const target = selectedTarget;
+
+  try {
+    setBusy(true);
+
+    // Lock target locally while the server processes the action.
+    $("fire").textContent = "PROCESSING...";
+    message("Target locked. Resolving card...");
+
+    await rpc("sr_v7_fire", {
+      p_room_id: roomId,
+      p_target_user_id: target
+    });
+
+    selectedTarget = null;
+
+    await refreshState();
+
+    message("CARD RESOLVED.");
+
+  } catch (error) {
+    message("ACTION ERROR: " + error.message);
+  } finally {
+    $("fire").textContent =
+      "LOCK TARGET & REVEAL CARD";
+
+    setBusy(false);
+    renderState();
+  }
+}
+
+$("connect").addEventListener("click", connectRoom);
+$("start").addEventListener("click", startMatch);
+$("refresh").addEventListener("click", () => {
+  refreshState().catch(e => message(e.message));
+});
+$("fire").addEventListener("click", fire);
+
+$("close").addEventListener("click", () => {
+  $("panel").style.display = "none";
+});
+
+window.SR7_OPEN_GAME = () => {
+  $("panel").style.display = "block";
+};
+
+console.log("S.R. PART 7B INITIALIZED");
+</script>
+</body>
+</html>
+
 </body>
 </html>
